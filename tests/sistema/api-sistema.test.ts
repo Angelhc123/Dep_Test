@@ -23,8 +23,12 @@ const escanear = (body: unknown, cookie = "") =>
 
 const cookieDe = (res: Response) => res.headers.get("set-cookie")?.split(";")[0] ?? "";
 
+// La telemetría ahora exige el administrador o un token: aquí se usa el token,
+// como lo haría un colector externo (Grafana/Prometheus).
+const METRICS_TOKEN = "sistema-test-token";
+
 beforeAll(async () => {
-  srv = await iniciarServidor();
+  srv = await iniciarServidor({ METRICS_TOKEN });
 });
 afterAll(() => srv?.detener());
 
@@ -149,7 +153,7 @@ describe("Sistema: persistencia y límites", () => {
     const { id } = await res.json();
     await srv.detener();
 
-    srv = await iniciarServidor({ DATA_DIR: srv.dataDir });
+    srv = await iniciarServidor({ DATA_DIR: srv.dataDir, METRICS_TOKEN });
     const lista = await (await fetch(`${srv.url}/api/scans`, { headers: { cookie } })).json();
     expect(lista.items.map((s: { id: string }) => s.id)).toContain(id);
   });
@@ -174,11 +178,15 @@ describe("Sistema: persistencia y límites", () => {
     }
   });
 
-  it("expone telemetría en JSON y en formato Prometheus", async () => {
-    const m = await (await fetch(`${srv.url}/api/metrics`)).json();
+  it("expone telemetría en JSON y en formato Prometheus (requiere administrador o token)", async () => {
+    const auth = { authorization: `Bearer ${METRICS_TOKEN}` };
+    expect((await fetch(`${srv.url}/api/metrics`)).status).toBe(401);
+    expect((await fetch(`${srv.url}/metrics`)).status).toBe(401);
+
+    const m = await (await fetch(`${srv.url}/api/metrics`, { headers: auth })).json();
     expect(m.http.requests).toBeGreaterThan(0);
     expect(m.history.scansStored).toBeGreaterThan(0);
-    const prom = await (await fetch(`${srv.url}/metrics`)).text();
+    const prom = await (await fetch(`${srv.url}/metrics`, { headers: auth })).text();
     expect(prom).toContain("# TYPE depscan_http_requests_total counter");
   });
 

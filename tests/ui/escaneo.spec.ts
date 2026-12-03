@@ -88,7 +88,19 @@ test.describe("Navegación", () => {
 });
 
 test.describe("Estado (telemetría)", () => {
-  test("la página Estado refleja un escaneo nuevo en la telemetría", async ({ page }) => {
+  test("la página Estado refleja un escaneo nuevo en la telemetría (solo para el administrador)", async ({
+    page,
+  }) => {
+    // Visitante anónimo: ni ve el enlace "Estado" en el menú ni puede leer /api/metrics.
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Estado" })).toHaveCount(0);
+    expect((await page.request.get("/api/metrics")).status()).toBe(401);
+
+    // Con la sesión de administrador (sembrada por tests/support/servidor-pruebas.mjs
+    // vía TEST_ADMIN_EMAIL/TEST_ADMIN_TOKEN), sí se ve.
+    await page
+      .context()
+      .addCookies([{ name: "depscan_sid", value: "ui-test-admin-token", url: "http://127.0.0.1:4321" }]);
     await page.goto("/#/estado");
     await expect(page.getByRole("heading", { name: "Estado del sistema" })).toBeVisible();
     const tarjeta = page.getByText("Escaneos desde el arranque").locator("..");

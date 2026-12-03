@@ -300,6 +300,9 @@ flowchart TB
 | Trabajar con sus repositorios | Login con GitHub e importación de repositorios privados |
 | Seguir la evolución | Historial y comparación "antes / después" |
 | Automatizar | CLI con umbral de severidad para CI |
+| Corregir sin salir del editor | Extensión de Visual Studio Code: subraya la librería vulnerable, muestra el detalle al pasar el mouse y aplica la versión segura con un Quick Fix |
+| Preguntar en lenguaje simple | Agente `@depscan` en el chat del editor, con *skills* (`depscan_scan`, `depscan_vulnerability`, `depscan_fix`) que también puede invocar GitHub Copilot en modo agente |
+| Ver el estado del servicio en vivo | Página "Estado" con peticiones, latencia, errores y escaneos por semáforo, además de `/metrics` en formato Prometheus |
 
 ## 4.3. Suposiciones y dependencias
 
@@ -352,6 +355,8 @@ Los costos provienen del estudio de factibilidad (FD01). Tipo de cambio: US$ 1 =
 | C-09 | Repositorios de GitHub | Lista de repositorios del usuario e importación, incluidos privados. | Importante |
 | C-10 | Historial y comparación | Escaneos guardados y comparación antes/después. | Deseable |
 | C-11 | Integración continua | CLI con código de salida por umbral. | Importante |
+| C-12 | Extensión de VS Code | Subrayado de la dependencia vulnerable, panel lateral, Quick Fix a la versión segura verificada y agente `@depscan` con *skills* de IA. | Importante |
+| C-13 | Telemetría y observabilidad | Métricas en vivo (`/api/metrics`, `/metrics`), página "Estado" y logs con identificador de correlación. | Deseable |
 
 # 6. Restricciones
 
@@ -367,6 +372,7 @@ Los costos provienen del estudio de factibilidad (FD01). Tipo de cambio: US$ 1 =
 | Tamaño | Hasta 200 archivos y 25 MB por escaneo subido; 15 MB por archivo. |
 | Tiempo | Desarrollo en un semestre académico (16 semanas). |
 | Presupuesto | Inversión menor a S/ 7,000. |
+| Tecnológica | La extensión de VS Code requiere Visual Studio Code 1.99 o superior; las preguntas libres del agente `@depscan` necesitan un modelo de chat activo (por ejemplo, GitHub Copilot). `/scan` y `/fix` funcionan sin modelo. |
 
 # 7. Rangos de calidad
 
@@ -376,7 +382,7 @@ Los costos provienen del estudio de factibilidad (FD01). Tipo de cambio: US$ 1 =
 | Rendimiento | Escaneo de 1000 dependencias en menos de 60 s, con soluciones. | Medición en NodeGoat (1091 dependencias, ~18 s). |
 | Disponibilidad | 99 % mensual (dependiente de Railway). | Healthcheck `/api/health` y reinicio automático. |
 | Usabilidad | Escaneo en un máximo de 3 acciones del usuario. | Prueba de recorrido en la interfaz. |
-| Confiabilidad | 100 % de las pruebas automatizadas aprobadas antes de desplegar. | 97 pruebas en GitHub Actions. |
+| Confiabilidad | 100 % de las pruebas automatizadas aprobadas antes de desplegar. | 149 pruebas unitarias, 12 de integración, 20 de sistema, 14 de interfaz y 11 escenarios de aceptación, más 17 unitarias y 8 E2E de la extensión de VS Code, en GitHub Actions. |
 | Seguridad | Cero secretos en el repositorio; tokens cifrados. | Revisión antes del commit; AES-256-GCM. |
 | Mantenibilidad | Motor sin dependencias externas y desacoplado. | Arquitectura de puertos y adaptadores (FD04). |
 
@@ -387,8 +393,8 @@ Se aplicó la técnica **MoSCoW**. El orden de construcción respetó las depend
 | Prioridad | Características |
 |---|---|
 | **Must** (debe tener) | C-01, C-02, C-03, C-04, C-05, C-07 |
-| **Should** (debería tener) | C-06, C-08, C-09, C-11 |
-| **Could** (podría tener) | C-10 |
+| **Should** (debería tener) | C-06, C-08, C-09, C-11, C-12 |
+| **Could** (podría tener) | C-10, C-13 |
 | **Won't** (no en esta versión) | Otros ecosistemas, análisis de alcanzabilidad, corrección automática por *pull request* |
 
 ```mermaid
@@ -399,6 +405,8 @@ flowchart TB
     C08[C-08 Cuentas] --> C09[C-09 Repos GitHub]
     C08 --> C10[C-10 Historial]
     C04 --> C11[C-11 CI]
+    C04 --> C12[C-12 Extensión VS Code]
+    C04 --> C13[C-13 Telemetría]
 ```
 
 # 9. Otros requerimientos del producto

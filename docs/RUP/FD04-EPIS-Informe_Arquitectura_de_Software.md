@@ -125,7 +125,7 @@ La arquitectura se representa con el modelo 4+1 de Kruchten, porque separa las p
 
 | Vista | Interesado principal | Qué muestra | Sección |
 |---|---|---|---|
-| Casos de uso (+1) | Todos | Realización técnica de CU-01 a CU-10 | II |
+| Casos de uso (+1) | Todos | Realización técnica de CU-01 a CU-11 | II |
 | Lógica | Desarrolladores | Estilo, paquetes, capas, clases e interfaces | III |
 | Procesos | Integradores | Pipeline de escaneo, autenticación y concurrencia | IV |
 | Despliegue | Operación | Railway, contenedor, volumen y servicios externos | V |
@@ -145,6 +145,8 @@ La arquitectura se representa con el modelo 4+1 de Kruchten, porque separa las p
 | OA-05 | **Resiliencia ante servicios externos** | Timeouts, reintentos con *backoff* exponencial y `Retry-After`, limitador de ventana deslizante para NVD. | RNF-06 |
 | OA-06 | **Reproducibilidad** | Cada reporte guarda fecha, versión del escáner y SHA del commit analizado. | RNF-08 |
 | OA-07 | **Portabilidad y despliegue simple** | Un único contenedor que sirve API y web; configuración solo por variables de entorno. | RNF-06 |
+| OA-08 | **Observabilidad** | Métricas en vivo (`/api/metrics`, `/metrics` Prometheus) y logs estructurados con identificador de correlación. | — |
+| OA-09 | **Extensibilidad a nuevos adaptadores** | Cualquier cliente nuevo (como la extensión de VS Code) se conecta a `@depscan/core` por inyección de dependencias, sin tocar el núcleo ni duplicar lógica. | RF-21, RNF-12 |
 
 **Restricciones**
 
@@ -612,6 +614,42 @@ sequenceDiagram
             UM->>Q: invalidateQueries(["me"]) · removeQueries(["github-repos"])
         end
     end
+```
+
+## Secuencia de CU-11: Revisar el proyecto desde el editor (extensión de VS Code)
+
+| Atributo | Detalle |
+|---|---|
+| Actores | Desarrollador en VS Code, agente de IA del editor |
+| Módulo / Componentes | Extensión `apps/vscode`: `controlador.ts` (escaneo del workspace y diagnósticos), `motor.ts` (une el core con OSV y los registros, caché en `globalStorage`), `proveedores.ts` (hover, Quick Fix, árbol de hallazgos), `agente.ts` (skills `depscan_scan`/`depscan_vulnerability`/`depscan_fix` y el agente `@depscan`). Reutiliza `@depscan/core`, el mismo motor que la web, la API y la CLI. |
+| Requerimientos relacionados | RF-21, RNF-12 |
+
+La extensión es un adaptador de entrada adicional de la arquitectura hexagonal: no duplica la lógica de análisis ni de remediación, solo la invoca desde el editor.
+
+**Diagrama de secuencia del CU-11**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor DEV as Desarrollador
+    participant PRV as proveedores.ts (hover / Quick Fix)
+    participant CTL as controlador.ts
+    participant MOT as motor.ts
+    participant CORE as @depscan/core
+    participant AG as agente.ts (@depscan)
+    DEV->>CTL: Abre o guarda el workspace
+    CTL->>MOT: escanear(manifiestos)
+    MOT->>CORE: scanProject(files, sources)
+    CORE-->>MOT: hallazgos + versión segura verificada
+    MOT-->>CTL: resultado (con caché en globalStorage)
+    CTL->>PRV: publica diagnósticos, barra de estado y panel
+    DEV->>PRV: Hover / Ctrl+. (Quick Fix)
+    PRV->>CTL: aplicar versión segura en el manifiesto
+    DEV->>AG: "@depscan /explain CVE-xxxx"
+    AG->>AG: vscode.lm.invokeTool(depscan_vulnerability)
+    AG->>CTL: ejecuta la skill sobre el workspace real
+    CTL-->>AG: detalle verificado
+    AG-->>DEV: respuesta en lenguaje simple (RNF-12)
 ```
 
 # III. VISTA LÓGICA
@@ -1100,10 +1138,13 @@ Las migraciones son versionadas con `PRAGMA user_version` y se aplican en una tr
 | **Union-Find** | `dedupe()` | Agrupar avisos que comparten alias de forma transitiva. |
 | **SPA con enrutado por hash** | `lib/router.ts` | Rutas del cliente sin configuración del servidor. |
 | **Monorepo con *project references*** | `tsc -b` | Compilación incremental y límites claros entre paquetes. |
+| **Adaptador de entrada adicional (plugin/IDE)** | `apps/vscode/` (`controlador.ts`, `proveedores.ts`) | Reutiliza `@depscan/core` dentro del editor sin duplicar la lógica de análisis ni de remediación. |
+| **Agente con *tool calling*** | `apps/vscode/src/agente.ts` | El modelo de chat decide qué *skill* ejecutar; la extensión la corre sobre datos reales y devuelve el resultado. |
+| **Pipeline de CI/CD con puertas de calidad** | `.github/workflows/calidad.yml`, `pruebas.yml` | Cada push corre análisis estático y toda la pirámide de pruebas antes de publicar. |
 
 # IX. DECISIONES ARQUITECTÓNICAS
 
-Las decisiones se registran con el formato ADR (Contexto, Decisión y Consecuencias). Las versiones completas de ADR-01, ADR-02, ADR-07, ADR-09 y ADR-10 se encuentran en `docs/decisiones/` del repositorio.
+Las decisiones se registran con el formato ADR (Contexto, Decisión y Consecuencias). Las versiones completas de ADR-01, ADR-02, ADR-07, ADR-09, ADR-10 y ADR-12 se encuentran en `docs/decisiones/` del repositorio.
 
 ## ADR-01: OSV como fuente principal y NVD solo para enriquecer por CVE
 
@@ -1259,6 +1300,20 @@ El PDF se genera en el servidor con pdfkit, dibujando directamente el contenido 
 
 La imagen del contenedor es mucho más liviana y el consumo de memoria es bajo. El diseño del PDF se programa a mano y no reutiliza los estilos del HTML.
 
+## ADR-12: Extensión de VS Code como adaptador adicional del núcleo
+
+### Contexto
+
+El reto de la unidad pedía integrar la aplicación con otras tres aplicaciones, o crear un plugin de VS Code junto con *skills* y un agente de IA.
+
+### Decisión
+
+Se construyó la extensión `apps/vscode/` como un adaptador de entrada más de la arquitectura hexagonal (ADR-06): reutiliza `@depscan/core` sin duplicar lógica, agrega subrayado, hover y Quick Fix, y expone tres *skills* (`depscan_scan`, `depscan_vulnerability`, `depscan_fix`) a un agente `@depscan` que decide con un bucle de *tool calling* qué skill ejecutar. Se descartó duplicar el motor dentro de la extensión y también la alternativa del reto de integrar tres aplicaciones externas.
+
+### Consecuencias
+
+El editor queda siempre coherente con la web, la API y la CLI porque usa el mismo núcleo. Se suman 17 pruebas unitarias y 8 E2E en un VS Code real (`@vscode/test-electron`, `xvfb-run` en CI). El agente para preguntas libres requiere un modelo de chat activo; `/scan` y `/fix` no.
+
 ## Decisiones de seguridad
 
 | Amenaza | Control |
@@ -1273,6 +1328,8 @@ La imagen del contenedor es mucho más liviana y el consumo de memoria es bajo. 
 | *Path traversal* en archivos subidos | Normalización de rutas y lista blanca de nombres de manifiestos. |
 | Abuso del servicio | 20 escaneos/min por IP, `bodyLimit` 25 MB, máx. 200 archivos. |
 | Vinculación indebida de cuentas | Unión por email solo si el proveedor lo marca como verificado. |
+| Vulnerabilidades en el propio código (SAST/SCA) | SonarCloud, Semgrep, Snyk y Hadolint corren en cada push (`calidad.yml`); los hallazgos se corrigieron antes de fusionar. |
+| Fuga de datos sensibles en los logs | Logs JSON (pino) con identificador de correlación por petición; cookies y tokens se redactan y nunca aparecen en texto plano. |
 
 # X. ATRIBUTOS DE CALIDAD
 
@@ -1289,15 +1346,19 @@ La imagen del contenedor es mucho más liviana y el consumo de memoria es bajo. 
 | Protección del servicio (RNF-09) | Un cliente envía escaneos masivos. | 20 escaneos/min por IP, cuerpo máx. 25 MB, máx. 200 archivos. |
 | Mantenibilidad (RNF-10) | Se modifica el comparador de versiones. | 97 pruebas automatizadas, lint y typecheck en CI antes de desplegar. |
 | Cumplimiento (RNF-11) | Se almacenan datos de una cuenta. | Solo correo, nombre y avatar; tratamiento según la Ley N.º 29733. |
+| Testabilidad | Se modifica cualquier módulo del sistema (núcleo, API, web, extensión). | 149 pruebas unitarias (92.5 % líneas, 77.0 % ramas), 61.1 % de mutantes eliminados (Stryker), 12 de integración, 20 de sistema, 14 de interfaz, 11 de aceptación y 17 unitarias + 8 E2E de la extensión de VS Code; todas en GitHub Actions antes de publicar. |
+| Observabilidad (telemetría) | Se necesita diagnosticar el servicio en producción sin acceder al servidor. | `/api/metrics` (JSON) y `/metrics` (Prometheus) con peticiones, latencia p50/p95/p99, errores 5xx y escaneos por semáforo; visibles en vivo en la página "Estado". |
+| Transparencia del agente de IA (RNF-12) | El desarrollador le pregunta al agente `@depscan` por una vulnerabilidad. | La respuesta usa solo datos que la skill obtuvo del proyecto real (OSV y el motor); no se permite texto generado sin esa verificación. |
 
 # CONCLUSIONES
 
-1. Los **10 casos de uso** de FD03 tienen su realización técnica con diagrama de secuencia propio, trazada a rutas, componentes y funciones reales del código.
-2. La **arquitectura hexagonal** aísla el motor de análisis de toda tecnología externa; gracias a ello, el mismo núcleo sirve a la API, a la CLI y al benchmark, y se prueba completamente sin acceso a red (97 pruebas).
+1. Los **11 casos de uso** de FD03 tienen su realización técnica con diagrama de secuencia propio, trazada a rutas, componentes y funciones reales del código.
+2. La **arquitectura hexagonal** aísla el motor de análisis de toda tecnología externa; gracias a ello, el mismo núcleo sirve a la API, a la CLI, al benchmark y ahora también a la **extensión de VS Code**, y se prueba completamente sin acceso a red (97 pruebas del núcleo).
 3. El **pipeline de escaneo** combina consulta en lote, concurrencia limitada y caché persistente, lo que permite analizar proyectos de más de 1000 dependencias en segundos.
 4. El diseño de la **remediación** es la principal contribución técnica: evalúa cada versión publicada contra todos los avisos del paquete, en lugar de confiar en la versión "corregida" de un aviso aislado.
-5. La **seguridad** se abordó por capas: OAuth con `state` y PKCE, sesiones opacas hasheadas, tokens cifrados, control de acceso por dueño y limitación de tasa.
+5. La **seguridad** se abordó por capas: OAuth con `state` y PKCE, sesiones opacas hasheadas, tokens cifrados, control de acceso por dueño, limitación de tasa, y ahora también análisis estático continuo del propio código (SonarCloud, Semgrep, Snyk, Hadolint).
 6. El **despliegue** en un único contenedor con volumen persistente reduce la operación a un `git push`, con healthcheck y cierre ordenado. La principal restricción, el uso de una sola réplica por SQLite, está aislada en la clase `Database`, lo que permite migrar a PostgreSQL si el uso crece.
+7. La **extensión de VS Code** (ADR-12) demuestra que la arquitectura de puertos y adaptadores escala a un nuevo tipo de cliente sin tocar el núcleo: el mismo motor, probado 231 veces fuera del editor, ahora corrige vulnerabilidades dentro de él, con un agente de IA que nunca inventa un CVE.
 
 # RECOMENDACIONES
 

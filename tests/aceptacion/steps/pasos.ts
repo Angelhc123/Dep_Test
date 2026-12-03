@@ -118,6 +118,12 @@ Then("ya no veo la revisión {string} en la lista", async ({ page }, nombre: str
   await expect(page.getByRole("row").filter({ hasText: nombre })).toHaveCount(0);
 });
 
+// Sesión de administrador sembrada por tests/support/servidor-pruebas.mjs
+// (TEST_ADMIN_EMAIL/TEST_ADMIN_TOKEN): la telemetría solo es visible para ella.
+Given("que inicié sesión como administrador", async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "depscan_sid", value: "bdd-test-admin-token", url: baseURL }]);
+});
+
 When("abro la página {string}", async ({ page }, enlace: string) => {
   await page.getByRole("link", { name: enlace, exact: true }).click();
 });

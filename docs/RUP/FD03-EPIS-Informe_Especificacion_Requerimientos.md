@@ -82,6 +82,7 @@ Los requerimientos funcionales indican **qué puede hacer el usuario con el sist
 | RF-18 | Revisar automáticamente en cada cambio | Un equipo puede programar la revisión para que se ejecute sola cada vez que sube cambios, y que detenga la entrega si hay fallas graves. | Media |
 | RF-19 | Estimar versiones cuando no hay registro exacto | Si el proyecto no indica la versión exacta instalada, el usuario puede pedir una estimación, que se marca claramente como tal. | Baja |
 | RF-20 | Cerrar sesión y desconectar GitHub | El usuario puede salir de su cuenta y retirar el permiso de acceso a GitHub cuando quiera. | Media |
+| RF-21 | Revisar el proyecto desde el editor de código | Con la extensión de VS Code instalada, el desarrollador ve subrayada la librería vulnerable al abrir el archivo, consulta el detalle al pasar el mouse, corrige con un clic (Quick Fix) y puede preguntarle en lenguaje simple a un agente de IA (`@depscan`) qué corregir y por qué. | Media |
 
 # 3. Requerimientos No Funcionales
 
@@ -100,6 +101,7 @@ Los requerimientos no funcionales describen **cómo debe comportarse el sistema*
 | RNF-09 | Uso responsable | Cada persona puede hacer hasta 20 revisiones por minuto, para que el servicio no se sature. |
 | RNF-10 | Confiabilidad | Antes de publicar cualquier cambio, el sistema supera sus pruebas automáticas. |
 | RNF-11 | Cumplimiento legal | Los datos personales se tratan según la Ley N.º 29733 de Protección de Datos Personales. |
+| RNF-12 | Transparencia del agente de IA | El agente `@depscan` del editor nunca inventa un CVE ni una versión: solo responde con datos reales que obtiene con sus propias herramientas (*skills*) sobre el proyecto abierto. |
 
 # 4. Reglas de Negocio
 
@@ -128,6 +130,7 @@ Son las reglas que el sistema sigue siempre para decidir qué mostrar.
 | **Usuario registrado** | Persona que inició sesión con Google o GitHub. | Guardar su historial, revisar sus proyectos privados y seguir su evolución. | Todo lo del visitante, más RF-13, RF-14 y RF-20. |
 | **Docente / evaluador** | Profesor que revisa proyectos de estudiantes. | Un informe claro y verificable. | Abrir o descargar los informes (RF-12). |
 | **Revisión automática (CI)** | Proceso que se ejecuta solo cuando un equipo sube cambios. | Bloquear entregas con fallas graves. | RF-18. |
+| **Desarrollador en VS Code** | Persona que programa y tiene instalada la extensión DepScan. | Ver y corregir vulnerabilidades sin salir del editor. | RF-21. |
 
 **Mapa de actores**
 
@@ -140,6 +143,7 @@ flowchart TB
       U([Usuario registrado])
       D([Docente])
       CI([Revisión automática])
+      DEV([Desarrollador en VS Code])
     end
     V -. puede convertirse en .-> U
     S[[DepScan]]
@@ -147,9 +151,11 @@ flowchart TB
     U --> S
     D --> S
     CI --> S
+    DEV --> S
     S --> X1[(Bases de avisos de seguridad)]
     S --> X2[(GitHub)]
     S --> X3[(Google)]
+    DEV -.-> X4[(Agente de IA del editor)]
 ```
 
 # 6. Casos de Uso Principales
@@ -168,6 +174,7 @@ flowchart TB
 | CU-08 | Consultar, comparar y eliminar revisiones del historial | Visitante / Usuario registrado | — | RF-15, RF-16, RF-17 |
 | CU-09 | Revisión automática en cada cambio | Revisión automática | Bases de avisos de seguridad | RF-18 |
 | CU-10 | Cerrar sesión o desconectar GitHub | Usuario registrado | — | RF-20 |
+| CU-11 | Revisar el proyecto desde el editor (extensión de VS Code) | Desarrollador en VS Code | Bases de avisos de seguridad, registros de librerías, agente de IA del editor | RF-21, RNF-12 |
 
 ## 6.2 Diagrama general de casos de uso
 
@@ -179,6 +186,7 @@ flowchart LR
     U([Usuario registrado])
     D([Docente])
     CI([Revisión automática])
+    DEV([Desarrollador en VS Code])
 
     subgraph Sistema DepScan
       CU01((CU-01 Revisar subiendo archivos))
@@ -191,6 +199,7 @@ flowchart LR
       CU08((CU-08 Historial, comparar y eliminar))
       CU09((CU-09 Revisión automática))
       CU10((CU-10 Cerrar sesión o desconectar))
+      CU11((CU-11 Revisar desde el editor))
     end
 
     V --- CU01 & CU02 & CU03 & CU04 & CU05 & CU06 & CU08
@@ -198,20 +207,24 @@ flowchart LR
     U -. hereda de .-> V
     D --- CU05
     CI --- CU09
+    DEV --- CU11
 
     CU01 -. incluye .-> CU03
     CU02 -. incluye .-> CU03
     CU07 -. incluye .-> CU02
     CU04 -. extiende .-> CU03
     CU05 -. extiende .-> CU03
+    CU11 -. incluye .-> CU04
 
     GH[(GitHub)]
     GO[(Google)]
     AV[(Bases de avisos de seguridad)]
+    AI[(Agente de IA del editor)]
     CU02 --- GH
     CU07 --- GH
     CU06 --- GO & GH
-    CU01 & CU02 & CU09 --- AV
+    CU01 & CU02 & CU09 & CU11 --- AV
+    CU11 --- AI
 ```
 
 ## 6.3 Diagramas de casos de uso por paquete
@@ -224,14 +237,17 @@ Para facilitar la lectura, los casos de uso se agrupan en tres paquetes: revisi�
 flowchart LR
     V([Visitante / Usuario])
     CI([Revisión automática])
+    DEV([Desarrollador en VS Code])
     subgraph Revisión de proyectos
       CU01((CU-01 Revisar subiendo archivos))
       CU02((CU-02 Revisar repositorio de GitHub))
       CU09((CU-09 Revisión automática))
+      CU11((CU-11 Revisar desde el editor))
     end
     V --- CU01 & CU02
     CI --- CU09
-    CU01 & CU02 & CU09 --- AV[(Bases de avisos de seguridad)]
+    DEV --- CU11
+    CU01 & CU02 & CU09 & CU11 --- AV[(Bases de avisos de seguridad)]
     CU02 --- GH[(GitHub)]
 ```
 
@@ -1020,6 +1036,71 @@ sequenceDiagram
     end
 ```
 
+### CU-11 – Revisar el proyecto desde el editor (extensión de VS Code)
+
+| Elemento | Descripción |
+|---|---|
+| **Actor principal** | Desarrollador en VS Code |
+| **Actores de apoyo** | Bases de avisos de seguridad, registros de librerías, agente de IA del editor |
+| **Objetivo** | Ver y corregir las vulnerabilidades del proyecto sin salir del editor. |
+| **Precondición** | El desarrollador tiene instalada la extensión DepScan y un proyecto npm o PyPI abierto. |
+| **Disparador** | El desarrollador abre el proyecto, o guarda un manifiesto, o escribe en el chat `@depscan`. |
+| **Flujo principal** | 1. La extensión escanea el workspace con el mismo motor que la web y la CLI. 2. Subraya cada librería vulnerable en el manifiesto y actualiza la barra de estado y el panel lateral con el resumen por severidad. 3. El desarrollador pasa el mouse sobre la librería subrayada y ve el CVE, la severidad, el enlace a OSV y la versión segura verificada. 4. El desarrollador pulsa Quick Fix ("DepScan: actualizar a la versión segura verificada"); la extensión reescribe la versión en el manifiesto. 5. Al guardar, la extensión reescanea sola. |
+| **Flujo alternativo (agente)** | A1. El desarrollador escribe `@depscan /scan`, `@depscan /fix` o una pregunta libre en el chat. A2. El agente decide qué *skill* invocar (`depscan_scan`, `depscan_vulnerability` o `depscan_fix`) mediante un bucle de *tool calling*. A3. La *skill* ejecuta la acción sobre el proyecto real y devuelve el resultado al agente. A4. El agente responde en lenguaje simple, sin inventar CVE ni versiones (RNF-12). |
+| **Flujo alternativo (Copilot)** | B1. En el modo *Agent* de GitHub Copilot, el desarrollador invoca la *skill* de DepScan (`#depscanScan`) para que Copilot revise las dependencias dentro de su propio flujo. |
+| **Otros flujos alternativos** | 3a. Sin modelo de chat activo, `/scan` y `/fix` igual funcionan; solo las preguntas libres requieren un modelo. |
+| **Postcondición** | El manifiesto queda sin la versión vulnerable, o el desarrollador cuenta con la explicación y el comando para corregirla más adelante. |
+| **Reglas de negocio** | RN-04, RN-05 |
+| **Requerimientos** | RF-21, RNF-12 |
+
+**Diagrama de actividades – CU-11**
+
+```mermaid
+flowchart TD
+    subgraph Desarrollador
+      A([Inicio]) --> B[Abre o guarda el proyecto en VS Code]
+      B --> C{¿Cómo revisa?}
+      C -- Subrayado y Quick Fix --> D[Pasa el mouse y lee el detalle]
+      D --> E[Pulsa Quick Fix]
+      C -- Chat @depscan --> F[Escribe /scan, /fix o una pregunta libre]
+      Z([Fin])
+    end
+    subgraph Extensión DepScan
+      B --> G[Escanea el workspace con @depscan/core]
+      G --> H[Subraya, actualiza barra de estado y panel]
+      H --> D
+      E --> I[Reescribe la versión en el manifiesto]
+      I --> J[Reescanea al guardar] --> Z
+      F --> K[Agente decide la skill y la ejecuta]
+      K --> L[Responde con datos reales de OSV] --> Z
+    end
+```
+
+**Diagrama de secuencia – CU-11**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor DEV as Desarrollador
+    participant ED as Editor (subrayado / hover / Quick Fix)
+    participant CTL as Controlador
+    participant AG as Agente @depscan
+    participant CORE as @depscan/core
+    DEV->>ED: Abre o guarda el proyecto
+    ED->>CTL: Solicita escaneo del workspace
+    CTL->>CORE: scanProject(manifiestos)
+    CORE-->>CTL: hallazgos + versión segura verificada
+    CTL-->>ED: Diagnósticos, barra de estado, panel
+    DEV->>ED: Pulsa Quick Fix
+    ED->>CTL: Reescribir manifiesto con la versión segura
+    CTL-->>ED: Manifiesto actualizado
+    DEV->>AG: "@depscan /explain CVE-xxxx"
+    AG->>AG: Elige la skill depscan_vulnerability (tool calling)
+    AG->>CTL: Ejecuta la skill sobre el proyecto real
+    CTL-->>AG: Detalle verificado del hallazgo
+    AG-->>DEV: Explicación en lenguaje simple
+```
+
 ## 6.5 Estados de una revisión
 
 Una revisión pasa por estos estados desde que se solicita hasta que se elimina.
@@ -1044,36 +1125,38 @@ stateDiagram-v2
 
 ## 6.6 Matriz de trazabilidad (requerimientos ↔ casos de uso)
 
-| RF | CU-01 | CU-02 | CU-03 | CU-04 | CU-05 | CU-06 | CU-07 | CU-08 | CU-09 | CU-10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| RF-01 | X | | | | | | | | | |
-| RF-02 | | X | | | | | X | | | |
-| RF-03 | X | X | | | | | | | X | |
-| RF-04 | X | X | | | | | | | X | |
-| RF-05 | X | X | X | | | | | | X | |
-| RF-06 | X | X | X | | | | | | X | |
-| RF-07 | | | X | | | | | | | |
-| RF-08 | | | | X | | | | | | |
-| RF-09 | | | | X | | | | | | |
-| RF-10 | | | | X | | | | | | |
-| RF-11 | | | | X | | | | | | |
-| RF-12 | | | | | X | | | | | |
-| RF-13 | | | | | | X | | | | |
-| RF-14 | | | | | | | X | | | |
-| RF-15 | | | | | | | | X | | |
-| RF-16 | | | | | | | | X | | |
-| RF-17 | | | | | | | | X | | |
-| RF-18 | | | | | | | | | X | |
-| RF-19 | X | X | | | | | | | | |
-| RF-20 | | | | | | | | | | X |
+| RF | CU-01 | CU-02 | CU-03 | CU-04 | CU-05 | CU-06 | CU-07 | CU-08 | CU-09 | CU-10 | CU-11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| RF-01 | X | | | | | | | | | | |
+| RF-02 | | X | | | | | X | | | | |
+| RF-03 | X | X | | | | | | | X | | |
+| RF-04 | X | X | | | | | | | X | | X |
+| RF-05 | X | X | X | | | | | | X | | |
+| RF-06 | X | X | X | | | | | | X | | X |
+| RF-07 | | | X | | | | | | | | |
+| RF-08 | | | | X | | | | | | | X |
+| RF-09 | | | | X | | | | | | | |
+| RF-10 | | | | X | | | | | | | X |
+| RF-11 | | | | X | | | | | | | |
+| RF-12 | | | | | X | | | | | | |
+| RF-13 | | | | | | X | | | | | |
+| RF-14 | | | | | | | X | | | | |
+| RF-15 | | | | | | | | X | | | |
+| RF-16 | | | | | | | | X | | | |
+| RF-17 | | | | | | | | X | | | |
+| RF-18 | | | | | | | | | X | | |
+| RF-19 | X | X | | | | | | | | | |
+| RF-20 | | | | | | | | | | X | |
+| RF-21 | | | | | | | | | | | X |
 
 # 7. Conclusiones
 
-1. Se definieron **20 requerimientos funcionales** y **11 no funcionales** que cubren el ciclo completo: entregar un proyecto, conocer su riesgo, saber cómo resolverlo y conservar la evidencia.
-2. Las **12 reglas de negocio** garantizan resultados honestos y útiles: no se repiten fallas, no se inventan versiones y solo se recomiendan versiones sin ninguna falla conocida.
-3. Los **10 casos de uso** están especificados en su totalidad: cada uno cuenta con su ficha (actores, precondición, disparador, flujo principal, flujos alternativos, postcondición y reglas aplicadas), su **diagrama de actividades** por carriles y su **diagrama de secuencia**.
-4. La matriz de trazabilidad confirma que los 20 requerimientos funcionales están cubiertos por al menos un caso de uso.
+1. Se definieron **21 requerimientos funcionales** y **12 no funcionales** que cubren el ciclo completo: entregar un proyecto (también desde el editor de código), conocer su riesgo, saber cómo resolverlo y conservar la evidencia.
+2. Las **12 reglas de negocio** garantizan resultados honestos y útiles: no se repiten fallas, no se inventan versiones y solo se recomiendan versiones sin ninguna falla conocida; la misma honestidad se exige al agente de IA de la extensión (RNF-12).
+3. Los **11 casos de uso** están especificados en su totalidad: cada uno cuenta con su ficha (actores, precondición, disparador, flujo principal, flujos alternativos, postcondición y reglas aplicadas), su **diagrama de actividades** por carriles y su **diagrama de secuencia**.
+4. La matriz de trazabilidad confirma que los 21 requerimientos funcionales están cubiertos por al menos un caso de uso.
 5. El sistema fue diseñado para que una persona sin formación en seguridad pueda revisar su proyecto en tres pasos y entender qué hacer, lo que lo convierte también en una herramienta de aprendizaje.
+6. El caso de uso **CU-11** extiende ese mismo principio al editor de código: el desarrollador ve la vulnerabilidad donde la escribe y un agente de IA la explica y la corrige con datos reales, sin salir de VS Code.
 
 # BIBLIOGRAFÍA
 

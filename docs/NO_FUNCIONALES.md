@@ -8,7 +8,7 @@ Este documento cubre cinco aspectos que se van a evaluar: **manejo de sesiones, 
 | Historial | Cada escaneo queda en SQLite asociado a su dueño (`anon:<sesión>` o `user:<id>`), con paginación, comparación y borrado solo por el dueño. Al iniciar sesión, los escaneos anónimos pasan a la cuenta. | 2 de integración, 3 de sistema, 1 de UI y 3 escenarios BDD |
 | Caché | Caché persistente en SQLite (tabla `cache` con TTL): 24 h para OSV y NVD, 1 h para los registros npm/PyPI. Sobrevive a los reinicios del contenedor y está **instrumentada** para medir aciertos y fallos. | 4 de integración |
 | Logs | Logs JSON estructurados (pino):<br>• cada petición lleva un **ID de correlación** (`X-Request-Id`);<br>• cada escaneo emite un evento de negocio `event="scan"`;<br>• cookies y tokens se **redactan** (nunca aparecen). | 4 de integración y 2 de sistema |
-| Telemetría | Métricas en vivo en `/api/metrics` (JSON) y `/metrics` (formato **Prometheus**):<br>• peticiones, latencia p50/p95/p99 y errores 5xx;<br>• escaneos por semáforo y por origen;<br>• aciertos de caché, sesiones vigentes y tamaño del historial.<br>La página **Estado** de la web muestra todo en vivo. Con `METRICS_TOKEN` el acceso queda protegido. | 4 de integración, 1 de sistema, 1 de UI y 1 escenario BDD |
+| Telemetría | Métricas en vivo en `/api/metrics` (JSON) y `/metrics` (formato **Prometheus**):<br>• peticiones, latencia p50/p95/p99 y errores 5xx;<br>• escaneos por semáforo y por origen;<br>• aciertos de caché, sesiones vigentes y tamaño del historial.<br>La página **Estado** de la web la ve solo quien inició sesión con un correo de `ADMIN_EMAILS`; un colector externo puede entrar en su lugar con `METRICS_TOKEN`. | 6 de integración, 1 de sistema, 1 de UI y 1 escenario BDD |
 
 Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y reportes* (ver `docs/AUTOMATIZACION_PRUEBAS.md`). Las de integración están en `apps/api/test/no-funcionales.test.ts`.
 
@@ -115,13 +115,15 @@ Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y re
   depscan_sessions_active 3
   ```
 
-- **Protección opcional:** si la variable `METRICS_TOKEN` está definida, ambos endpoints exigen `Authorization: Bearer <token>`. Los archivos estáticos de la web se agrupan como `(web)` para no crear una serie por cada archivo.
+- **Solo para el administrador:** ambos endpoints exigen que la sesión tenga un correo listado en `ADMIN_EMAILS`, **o** (para un colector externo como Grafana/Prometheus) un `Authorization: Bearer <METRICS_TOKEN>`. Sin sesión de administrador ni token, se responde 401: la telemetría ya no es pública por defecto. En la web, el enlace **Estado** del menú tampoco aparece si la cuenta no es administradora. Los archivos estáticos de la web se agrupan como `(web)` para no crear una serie por cada archivo.
 
 **Pruebas.**
 - `no-funcionales.test.ts › Telemetría`:
   - conteos tras escanear;
   - formato Prometheus;
-  - token requerido;
+  - sin METRICS_TOKEN ni administrador, 401;
+  - el administrador (`ADMIN_EMAILS`) entra sin token;
+  - con `METRICS_TOKEN`, el token también da acceso;
   - tasa de aciertos de la caché.
 - `api-sistema.test.ts`: las métricas responden en el servidor real.
 - UI `Estado (telemetría)`: un escaneo nuevo incrementa el contador en la página.

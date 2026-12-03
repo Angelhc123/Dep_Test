@@ -1,6 +1,8 @@
 import { UserMenu } from "./components/UserMenu";
+import { useMe } from "./lib/auth";
 import { About } from "./pages/About";
 import { Compare } from "./pages/Compare";
+import { Extension } from "./pages/Extension";
 import { GithubRepos } from "./pages/GithubRepos";
 import { History } from "./pages/History";
 import { Login } from "./pages/Login";
@@ -14,11 +16,12 @@ const NAV = [
   ["#/github", "Mis repos de GitHub", "github"],
   ["#/history", "Historial", "history"],
   ["#/about", "Cómo funciona", "about"],
-  ["#/estado", "Estado", "status"],
 ] as const;
 
 export function App() {
   const route = useRoute();
+  const me = useMe();
+  const nav = me.data?.isAdmin ? [...NAV, ["#/estado", "Estado", "status"] as const] : NAV;
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
@@ -32,7 +35,7 @@ export function App() {
             depscan
           </a>
           <nav className="flex gap-4 text-sm">
-            {NAV.map(([href, label, page]) => (
+            {nav.map(([href, label, page]) => (
               <a
                 key={href}
                 href={href}
@@ -46,9 +49,16 @@ export function App() {
               </a>
             ))}
           </nav>
-          <div className="ml-auto">
-            <UserMenu />
-          </div>
+          <a
+            href="#/extension"
+            className={
+              "ml-auto rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800" +
+              (route.page === "extension" ? " bg-zinc-100 dark:bg-zinc-800" : "")
+            }
+          >
+            ⬇ Instalar en VS Code
+          </a>
+          <UserMenu />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
@@ -60,6 +70,7 @@ export function App() {
         {route.page === "login" && <Login error={route.error} />}
         {route.page === "about" && <About />}
         {route.page === "status" && <Status />}
+        {route.page === "extension" && <Extension />}
       </main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-zinc-500">
         Datos de{" "}

@@ -108,7 +108,7 @@ El proyecto se desarrolló con la metodología **RUP**, organizada en cuatro fas
 
 ## 4.2 Fase de Elaboración
 
-- Especificación de requerimientos (FD03): 20 RF, 11 RNF, 12 reglas de negocio y 10 casos de uso.
+- Especificación de requerimientos (FD03): 21 RF, 12 RNF, 12 reglas de negocio y 11 casos de uso.
 - Arquitectura (FD04): monorepo TypeScript con núcleo hexagonal, Fastify, SQLite y React.
 - Prototipo del motor: comparadores semver y PEP 440 y parsers.
 
@@ -122,6 +122,9 @@ El proyecto se desarrolló con la metodología **RUP**, organizada en cuatro fas
 | C4 | Interfaz React (escaneo, resultados, historial, comparación) | Build de producción |
 | C5 | Remediación: versiones seguras, comandos, *overrides*, mitigaciones por CWE, parches | Pruebas de remediación con datos reales |
 | C6 | Login OAuth Google/GitHub, repositorios privados, reporte PDF | Flujo OAuth simulado en pruebas y real en producción |
+| C7 | Automatización de pruebas de integración, sistema, mutación, UI y aceptación; puertas de calidad (SonarCloud, Semgrep, Snyk, Hadolint) en CI | Panel de GitHub Pages con los 7 reportes publicados en cada push |
+| C8 | Telemetría (`/api/metrics`, `/metrics`), logs con correlación y pruebas de los 5 aspectos no funcionales (sesiones, historial, caché, logs, telemetría) | `apps/api/test/no-funcionales.test.ts` y página "Estado" en vivo |
+| C9 | Extensión de VS Code (DepScan): subrayado, hover, Quick Fix, panel lateral, *skills* y agente `@depscan` (reto de la unidad) | 17 pruebas unitarias y 8 E2E en VS Code real; `.vsix` publicado automáticamente |
 
 **Arquitectura resultante**
 
@@ -129,11 +132,14 @@ El proyecto se desarrolló con la metodología **RUP**, organizada en cuatro fas
 flowchart LR
     U[Usuario] --> WEB[Web React] --> API[API Fastify]
     CI[CI / terminal] --> CLI[CLI]
-    API --> CORE[Motor depscan]
+    DEV[Desarrollador] --> VSC[Extensión VS Code]
+    VSC --> CORE[Motor depscan]
+    API --> CORE
     CLI --> CORE
     API --> DB[(SQLite en volumen)]
     CORE --> OSV[(OSV)] & NVD[(NVD)] & REG[(npm / PyPI)]
     API --> OAUTH[(Google / GitHub)]
+    API --> MET[/metrics Prometheus/]
 ```
 
 ## 4.4 Fase de Transición
@@ -215,6 +221,48 @@ xychart-beta
 | Login con Google | Cuenta vinculada a la de GitHub |
 | Descarga de PDF y HTML | Archivos válidos con nombre por proyecto y fecha |
 
+**e) Pruebas automatizadas de la unidad 2 (pirámide completa)**
+
+| Tipo de prueba | Herramienta | Resultado |
+|---|---|---|
+| Unitarias | Vitest + cobertura v8 | **149/149** · líneas 92.5 % · ramas 77.0 % |
+| Mutación | Stryker | **61.1 %** (1577 de 2582 mutantes eliminados) |
+| Integración | Vitest + Fastify `inject` + HTTP local | **12/12** |
+| Sistema | Vitest contra el servidor real | **20/20** |
+| Interfaz de usuario | Playwright (escritorio y móvil) | **14/14**, con video y traza |
+| Aceptación de usuario | Gherkin en español + playwright-bdd | **11/11** escenarios |
+| Extensión de VS Code (unitarias) | Vitest sobre `manifiestos.ts` | **17/17** |
+| Extensión de VS Code (E2E) | `@vscode/test-electron` en VS Code real (`xvfb-run` en CI) | **8/8** |
+
+```mermaid
+pie showData
+    title Pruebas automatizadas totales (231)
+    "Unitarias (incluye el núcleo)" : 149
+    "Integración" : 12
+    "Sistema" : 20
+    "Interfaz (UI)" : 14
+    "Aceptación (BDD)" : 11
+    "Unitarias de la extensión VS Code" : 17
+    "E2E de la extensión VS Code" : 8
+```
+
+Todo corre solo en cada push a `main`, en los workflows `calidad.yml` y `pruebas.yml`, con reporte publicado en <https://angelhc123.github.io/Dep_Test/>.
+
+**f) Análisis estático y seguridad del propio código**
+
+| Herramienta | Qué revisa | Resultado (20/11/2026) |
+|---|---|---|
+| Semgrep | Patrones de código inseguro (SAST) | ✅ Sin hallazgos abiertos |
+| Snyk | Dependencias y el `Dockerfile` (SCA) | ✅ Sin hallazgos abiertos |
+| Hadolint | Buenas prácticas del `Dockerfile` | ✅ Sin hallazgos |
+| SonarCloud | Calidad y cobertura | ⚠️ Requiere token propio del repositorio (ver `docs/CALIDAD.md`) |
+
+Los hallazgos reportados por Semgrep y SnykCode durante el desarrollo se corrigieron y las pruebas unitarias se reclasificaron donde correspondía (ver historial de commits "fix(seguridad)").
+
+**g) Extensión de VS Code (reto de la unidad)**
+
+El motor probado 231 veces ahora corrige vulnerabilidades dentro del editor: subrayado de la dependencia vulnerable, hover con el detalle, Quick Fix a la versión segura verificada y un agente `@depscan` que decide con *tool calling* qué skill ejecutar. El detalle técnico está en `docs/RETO_VSCODE.md` y en FD04 (CU-11, ADR-12).
+
 # 5. Cronograma
 
 Semestre académico 2026-II (16 semanas). El estado corresponde a la fecha de emisión de este informe.
@@ -272,6 +320,8 @@ Todo el software utilizado es gratuito y de código abierto, y las APIs de OSV, 
 3. La remediación es el principal aporte: el 100 % de los hallazgos de NodeGoat recibió una recomendación verificada contra todos los avisos del paquete. El sistema además distingue cuándo basta un `npm update` (38 casos) y cuándo se requiere `overrides` (74).
 4. Las 97 pruebas automatizadas y la arquitectura hexagonal permitieron incorporar el login OAuth, el PDF y la remediación sin regresiones.
 5. El proyecto se ejecutó dentro del presupuesto previsto de S/ 6,955.00, con todo el software gratuito y una infraestructura de bajo costo.
+6. Después de la primera entrega se ampliaron las pruebas a 231 casos automatizados (unitarias, mutación, integración, sistema, interfaz y aceptación) y se incorporó análisis estático continuo (SonarCloud, Semgrep, Snyk, Hadolint), sin que el presupuesto ni el cronograma se vieran afectados.
+7. Se resolvió el reto de integración de la unidad con la **extensión de VS Code**: el mismo motor hexagonal, sin cambios, ahora corrige vulnerabilidades dentro del editor a través de un agente de IA con *skills* propias.
 
 # 8. Recomendaciones
 

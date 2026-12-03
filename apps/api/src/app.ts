@@ -21,7 +21,7 @@ import {
 } from "@depscan/core";
 import { randomToken, TokenCipher } from "./auth/crypto.js";
 import { ensureSession, githubTokenOf, ownerKey, registerAuth, type AuthContext } from "./auth/routes.js";
-import type { Config } from "./config.js";
+import { isAdmin, type Config } from "./config.js";
 import { Database, type StoredScan } from "./db.js";
 import { renderPdf } from "./report/pdf.js";
 import { Telemetry, toPrometheus } from "./telemetry.js";
@@ -168,8 +168,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerAuth(app, auth);
 
   // ---------- Telemetría ----------
+  // Solo el administrador (sesión con un correo en ADMIN_EMAILS) o, para colectores externos
+  // (Grafana/Prometheus), un Bearer token válido. Si METRICS_TOKEN no está configurado, ese
+  // segundo camino queda deshabilitado (ya no se abre a cualquiera por defecto).
   const metricsAllowed = (req: FastifyRequest) =>
-    !config.metricsToken || req.headers.authorization === `Bearer ${config.metricsToken}`;
+    isAdmin(config, req.user) ||
+    (Boolean(config.metricsToken) && req.headers.authorization === `Bearer ${config.metricsToken}`);
 
   app.get("/api/metrics", async (req, reply) => {
     if (!metricsAllowed(req)) return reply.status(401).send({ error: "Token de métricas requerido" });

@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Config } from "../config.js";
+import { isAdmin, type Config } from "../config.js";
 import type { Database, Provider, Session, User } from "../db.js";
 import { pkceChallenge, randomToken, sha256, TokenCipher } from "./crypto.js";
 import { authorizeUrl, exchangeCode, fetchProfile, listGithubRepos } from "./providers.js";
@@ -98,6 +98,7 @@ export async function registerAuth(app: FastifyInstance, ctx: AuthContext): Prom
     const gh = identities.find((i) => i.provider === "github");
     return {
       user: req.user,
+      isAdmin: isAdmin(config, req.user),
       providers: { google: Boolean(clients.google), github: Boolean(clients.github) },
       linked: identities.map((i) => i.provider),
       github: {

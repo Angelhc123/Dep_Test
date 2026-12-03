@@ -79,6 +79,8 @@ Se identificaron los riesgos del proyecto y se valoraron con una escala de proba
 | R-08 | Retraso en el cronograma por carga académica | Gestión | 3 | 3 | 9 Media | Iteraciones cortas por fase RUP y priorización MoSCoW de requerimientos. |
 | R-09 | Pérdida de datos del historial | Operativo | 2 | 3 | 6 Baja | Volumen persistente en Railway; el historial es regenerable volviendo a escanear. |
 | R-10 | Cambios en las políticas de Google o GitHub para apps OAuth | Legal / externo | 2 | 3 | 6 Baja | El sistema funciona sin inicio de sesión; los proveedores son opcionales. |
+| R-11 | Hallazgos de seguridad en el propio código (SAST/SCA) sin corregir a tiempo | Seguridad | 2 | 4 | 8 Media | Workflow `calidad.yml`: SonarCloud, Semgrep, Snyk y Hadolint en cada push; los hallazgos reportados se corrigieron antes de fusionar (commit de hallazgos de Semgrep y SnykCode). |
+| R-12 | Regresiones al agregar módulos nuevos (telemetría, extensión de VS Code) | Calidad | 3 | 3 | 9 Media | Pirámide de pruebas automatizada (unitarias, integración, sistema, mutación, UI y aceptación) que corre sola en cada push, antes de publicar. |
 
 **Matriz de exposición de riesgos**
 
@@ -103,7 +105,11 @@ quadrantChart
     R-08 Cronograma: [0.55, 0.50]
     R-09 Datos: [0.20, 0.58]
     R-10 Politicas OAuth: [0.36, 0.62]
+    R-11 SAST-SCA: [0.30, 0.72]
+    R-12 Regresiones: [0.55, 0.55]
 ```
+
+Los riesgos R-11 y R-12 corresponden a los módulos agregados después de la primera entrega (telemetría, pruebas no funcionales y extensión de VS Code, detallados en `docs/AUTOMATIZACION_PRUEBAS.md` y `docs/RETO_VSCODE.md`); ambos ya cuentan con control continuo en el repositorio, por lo que su exposición se mantiene en el rango medio y no sube a alto.
 
 # 3. Análisis de la Situación actual
 
@@ -256,6 +262,8 @@ pie showData
 - **Interfaz en español**, con semáforo de riesgo, explicaciones y pasos de solución con botón de copiar.
 - **Integración con el flujo de trabajo:** inicio de sesión con las cuentas que el estudiante ya usa (Google o GitHub), importación directa de repositorios y una CLI para integración continua que devuelve código de error si hay fallas críticas.
 - **Mantenimiento bajo:** un solo servicio en la nube, despliegue automático con cada `git push` y comprobación de salud (`/api/health`).
+- **Control de calidad continuo:** dos workflows (`calidad.yml` y `pruebas.yml`) corren solos en cada push: análisis estático (SonarCloud, Semgrep, Snyk, Hadolint) y la pirámide completa de pruebas (unitarias, mutación, integración, sistema, interfaz y aceptación), publicados en un panel de GitHub Pages.
+- **Soporte en el editor del desarrollador:** la extensión de VS Code permite operar DepScan sin salir del editor, lo que reduce la curva de adopción del equipo de desarrollo.
 
 **Interesados que operan el sistema**
 
@@ -346,6 +354,7 @@ xychart-beta
 3. El análisis financiero en un escenario conservador arroja **VAN de S/ 1,834.70, TIR de 26.8 % y B/C de 1.12**, con recuperación de la inversión en aproximadamente 1.9 años.
 4. Es **operativa, legal, social y ambientalmente factible**: no requiere capacitación, cumple la Ley N.º 29733 y los términos de los proveedores, contribuye a la formación en desarrollo seguro y su impacto ambiental es mínimo.
 5. Los riesgos identificados son de exposición media o baja y cuentan con estrategias de mitigación ya implementadas (caché, cifrado de tokens, pruebas automatizadas).
+6. Los riesgos de calidad y seguridad del propio código (R-11, R-12) se controlan de forma continua mediante los workflows `calidad.yml` y `pruebas.yml`, que ejecutan análisis estático y la pirámide de pruebas en cada push, incluidos los módulos agregados después de la primera entrega (telemetría, aspectos no funcionales y la extensión de VS Code).
 
 Por lo expuesto, **se recomienda ejecutar el proyecto**.
 

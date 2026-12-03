@@ -4,7 +4,24 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "reports/**", "**/.vscode-test/**", "**/dist-test/**", "site/**", "coverage/**", "labssegundaUNidad/**", ".features-gen/**", ".stryker-tmp/**", "benchmark/results/**", "docs/RUP/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "reports/**",
+      "**/.vscode-test/**",
+      "**/dist-test/**",
+      "site/**",
+      "coverage/**",
+      "labssegundaUNidad/**",
+      ".features-gen/**",
+      ".stryker-tmp/**",
+      "benchmark/results/**",
+      "docs/RUP/**",
+      "si784-2026-ii-si784-2026-ii-proyecto-group-13/**",
+      "si784-2026-ii-si784-2026-ii-u3-lab01-angelhc123/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

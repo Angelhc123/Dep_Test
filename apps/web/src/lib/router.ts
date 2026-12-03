@@ -9,7 +9,8 @@ export type Route =
   | { page: "github" }
   | { page: "login"; error: string | null }
   | { page: "about" }
-  | { page: "status" };
+  | { page: "status" }
+  | { page: "extension" };
 
 export function parseRoute(hash: string): Route {
   const [path = "", query = ""] = hash.replace(/^#/, "").split("?");
@@ -22,6 +23,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "login") return { page: "login", error: params.get("error") };
   if (parts[0] === "about") return { page: "about" };
   if (parts[0] === "estado") return { page: "status" };
+  if (parts[0] === "extension") return { page: "extension" };
   return { page: "new" };
 }
 

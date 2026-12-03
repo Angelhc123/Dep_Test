@@ -107,6 +107,7 @@ flowchart LR
 | Rapidez | Proyectos de más de 1000 dependencias analizados en menos de 20 segundos |
 | Costo para el usuario | S/ 0, frente a planes comerciales con costo por desarrollador |
 | Cobertura | npm y PyPI en un solo análisis, incluidas las dependencias transitivas |
+| Corrección en el editor | La extensión de VS Code aplica la versión segura con un clic (Quick Fix), sin salir del flujo de trabajo |
 
 **Beneficios intangibles**
 
@@ -115,6 +116,8 @@ flowchart LR
 - Evidencia objetiva (PDF con fecha y commit) para la evaluación docente.
 - Integración con los hábitos del estudiante (GitHub) y con la integración continua.
 - Proyecto de código abierto reutilizable por otros cursos y universidades.
+- Garantía de calidad continua: análisis estático (SonarCloud, Semgrep, Snyk, Hadolint) y 231 pruebas automatizadas en cada push, visibles en un panel público.
+- Un agente de IA en el editor (`@depscan`) que explica y corrige vulnerabilidades en lenguaje simple, sin inventar datos.
 
 **Beneficiarios**
 
@@ -125,6 +128,7 @@ flowchart TB
     D --> B2[Docentes: evaluación objetiva con reportes]
     D --> B3[Escuela EPIS: mejor calidad de los proyectos]
     D --> B4[Equipos pequeños: alternativa gratuita a soluciones comerciales]
+    D --> B5[Desarrolladores en VS Code: corrección sin salir del editor]
 ```
 
 # 5. Alcance y Restricciones
@@ -139,6 +143,7 @@ flowchart TB
 | Detección, deduplicación, severidad y semáforo | Análisis de si el código vulnerable realmente se ejecuta |
 | Versión recomendada, todas las seguras, comandos y mitigaciones | Aplicación automática de las correcciones en el repositorio |
 | Web, CLI para CI y reportes HTML/PDF | Aplicación móvil nativa |
+| Extensión de VS Code con agente de IA (`@depscan`) y *skills* | Extensión para otros editores (JetBrains, Vim) |
 | Login con Google y GitHub y repositorios privados | Otros proveedores de identidad (Microsoft, GitLab) |
 | Despliegue en Railway | Instalación on-premise con alta disponibilidad |
 

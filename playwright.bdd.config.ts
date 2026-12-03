@@ -36,7 +36,12 @@ export default defineConfig({
   webServer: {
     command: "node --disable-warning=ExperimentalWarning tests/support/servidor-pruebas.mjs",
     url: `http://127.0.0.1:${PORT}/api/health`,
-    env: { PORT: String(PORT), SCAN_RATE_LIMIT: "1000" },
+    env: {
+      PORT: String(PORT),
+      SCAN_RATE_LIMIT: "1000",
+      TEST_ADMIN_EMAIL: "admin-bdd@test.dev",
+      TEST_ADMIN_TOKEN: "bdd-test-admin-token",
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

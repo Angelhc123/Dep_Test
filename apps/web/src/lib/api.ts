@@ -29,6 +29,7 @@ export interface Health {
 
 export interface Me {
   user: { id: string; email: string | null; name: string | null; avatarUrl: string | null } | null;
+  isAdmin: boolean;
   providers: { google: boolean; github: boolean };
   linked: ("google" | "github")[];
   github: { connected: boolean; login: string | null; canReadPrivate: boolean };

@@ -26,6 +26,8 @@ export interface Config {
   github?: OAuthClient;
   /** Si se define, /api/metrics y /metrics exigen "Authorization: Bearer <token>". */
   metricsToken?: string;
+  /** Correos (en minúsculas) con acceso a la telemetría ("Estado"). */
+  adminEmails: string[];
 }
 
 function oauth(id: string | undefined, secret: string | undefined): OAuthClient | undefined {
@@ -49,5 +51,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     google: oauth(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
     github: oauth(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
     metricsToken: env.METRICS_TOKEN || undefined,
+    adminEmails: (env.ADMIN_EMAILS ?? "")
+      .split(/[,;]/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
   };
+}
+
+/** True si `user` tiene un correo listado en `config.adminEmails`. */
+export function isAdmin(config: Config, user: { email: string | null } | null | undefined): boolean {
+  return Boolean(user?.email) && config.adminEmails.includes(user!.email!.toLowerCase());
 }

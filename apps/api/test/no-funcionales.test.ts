@@ -64,6 +64,7 @@ beforeAll(async () => {
       webDist: "/no-existe",
       logLevel: "info",
       sessionSecret: "secreto-de-prueba",
+      metricsToken: "nf-test-token",
     },
     sources: { osv, registry: { listVersions: async () => ["4.17.15", "4.17.21"] } },
     logStream: sink,
@@ -71,13 +72,15 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
+const metricsAuth = { authorization: "Bearer nf-test-token" };
+
 describe("Telemetría", () => {
   it("/api/metrics cuenta peticiones, escaneos por semáforo, sesiones e historial", async () => {
     const a = await escanear("4.17.15");
     await escanear("4.17.21", cookieOf(a));
     await app.inject("/api/no-existe");
 
-    const m = (await app.inject("/api/metrics")).json();
+    const m = (await app.inject({ url: "/api/metrics", headers: metricsAuth })).json();
     expect(m.scans).toMatchObject({
       total: 2,
       failed: 0,
@@ -95,7 +98,7 @@ describe("Telemetría", () => {
   });
 
   it("/metrics expone el formato de texto de Prometheus", async () => {
-    const res = await app.inject("/metrics");
+    const res = await app.inject({ url: "/metrics", headers: metricsAuth });
     expect(res.headers["content-type"]).toMatch(/^text\/plain; version=0\.0\.4/);
     expect(res.body).toContain("# TYPE depscan_scans_total counter");
     expect(res.body).toMatch(/depscan_scans_by_risk_total\{risk="red"\} 1/);
@@ -117,6 +120,59 @@ describe("Telemetría", () => {
     const ok = await protegida.inject({ url: "/api/metrics", headers: { authorization: "Bearer t0k3n" } });
     expect(ok.statusCode).toBe(200);
     await protegida.close();
+  });
+
+  it("sin METRICS_TOKEN ni sesión de administrador, las métricas no son públicas", async () => {
+    const sinToken = await buildApp({
+      config: { ...loadConfig({}), dataDir: ":memory:", webDist: "/no-existe", logLevel: "silent" },
+      sources: { osv },
+    });
+    expect((await sinToken.inject("/api/metrics")).statusCode).toBe(401);
+    expect((await sinToken.inject("/metrics")).statusCode).toBe(401);
+    await sinToken.close();
+  });
+
+  it("el administrador (ADMIN_EMAILS) ve las métricas sin necesitar METRICS_TOKEN", async () => {
+    const fakeFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (url.startsWith("https://github.com/login/oauth/access_token"))
+        return json({ access_token: "gho_x", scope: "read:user,user:email" });
+      if (url === "https://api.github.com/user") return json({ id: 1, login: "admin" });
+      if (url === "https://api.github.com/user/emails")
+        return json([{ email: "admin@test.dev", primary: true, verified: true }]);
+      return new Response("{}", { status: 404 });
+    };
+    const admin = await buildApp({
+      config: {
+        ...loadConfig({}),
+        dataDir: ":memory:",
+        webDist: "/no-existe",
+        logLevel: "silent",
+        sessionSecret: "secreto-de-prueba",
+        publicUrl: "http://localhost:3000",
+        github: { clientId: "gh-id", clientSecret: "gh-secret" },
+        adminEmails: ["admin@test.dev"],
+      },
+      sources: { osv },
+      fetchImpl: fakeFetch,
+    });
+    try {
+      const login = await admin.inject("/api/auth/github/login");
+      const state = new URL(login.headers.location as string).searchParams.get("state")!;
+      const cb = await admin.inject({
+        url: `/api/auth/github/callback?code=x&state=${state}`,
+        headers: { cookie: cookieOf(login) },
+      });
+      const cookie = cookieOf(cb);
+      const me = (await admin.inject({ url: "/api/auth/me", headers: { cookie } })).json();
+      expect(me.isAdmin).toBe(true);
+      expect((await admin.inject({ url: "/api/metrics", headers: { cookie } })).statusCode).toBe(200);
+      // Otra persona (sin cuenta de administrador) sigue sin poder leerlas.
+      expect((await admin.inject("/api/metrics")).statusCode).toBe(401);
+    } finally {
+      await admin.close();
+    }
   });
 
   it("arma una serie por minuto de la última hora para los gráficos", () => {
