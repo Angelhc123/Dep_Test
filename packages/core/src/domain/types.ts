@@ -1,5 +1,6 @@
 /** Ecosistemas soportados (nombres tal como los usa OSV). */
-export type Ecosystem = "npm" | "PyPI";
+export type Ecosystem =
+  "npm" | "PyPI" | "Pub" | "Go" | "crates.io" | "Packagist" | "RubyGems" | "Hex" | "CRAN" | "Julia";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 
@@ -176,7 +177,12 @@ export interface Remediation {
   /** Pasos concretos para aplicar la solución. */
   commands: { label: string; command: string }[];
   /** Fragmento a pegar en el manifiesto (overrides de npm, constraints de pip…). */
-  snippet?: { file: string; language: "json" | "text"; content: string; note: string };
+  snippet?: {
+    file: string;
+    language: "json" | "text" | "yaml" | "toml" | "ruby" | "elixir";
+    content: string;
+    note: string;
+  };
   /** Qué hacer si se decide seguir usando la versión vulnerable. */
   mitigations: Mitigation[];
   /** Commits o PRs con la corrección, útiles para un parche local (patch-package). */

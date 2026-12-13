@@ -12,7 +12,7 @@ export interface Ubicacion {
 const ORDEN: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 
 export const esManifiesto = (archivo: string): boolean =>
-  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|requirements[^\\/]*\.txt|pyproject\.toml|pipfile|pipfile\.lock|poetry\.lock|uv\.lock|pdm\.lock)$/i.test(
+  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|requirements[^\\/]*\.txt|pyproject\.toml|pipfile|pipfile\.lock|poetry\.lock|uv\.lock|pdm\.lock|pubspec\.(yaml|lock)|go\.mod|cargo\.(toml|lock)|composer\.(json|lock)|gemfile(\.lock)?|gems\.(rb|locked)|mix\.(exs|lock)|description|renv\.lock|(julia)?(project|manifest)\.toml)$/i.test(
     archivo,
   );
 
@@ -84,6 +84,16 @@ export function ubicarDependencia(archivo: string, texto: string, nombre: string
         return { line: i, start, end: sinComentario.trimEnd().length };
       }
     }
+  }
+  if (/^requirements.*\.txt$/.test(base) || base === "package.json") return null;
+  // Resto de ecosistemas (pubspec, go.mod, Cargo, composer, Gemfile, mix, renv, Julia):
+  // primera línea donde el nombre aparece como palabra (entre comillas, tras ":" o al inicio).
+  const re = new RegExp(`(^|[\\s"':/{(])${escapar(nombre)}(?=$|[\\s"':,=@(){}])`, "i");
+  const lineas = texto.split("\n");
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i]!;
+    if (re.test(linea))
+      return { line: i, start: linea.length - linea.trimStart().length, end: linea.trimEnd().length };
   }
   return null;
 }

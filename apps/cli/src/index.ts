@@ -24,7 +24,7 @@ import {
   VulnrichmentClient,
 } from "@depscan/core";
 
-const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm y PyPI)
+const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia)
 
 Uso:
   depscan [carpeta]                 Escanea una carpeta local (por defecto la actual)
@@ -34,7 +34,7 @@ Opciones:
   -f, --format <table|json|html>    Formato de salida (por defecto: table)
   -o, --output <archivo>            Escribe el reporte en un archivo
       --fail-on <nivel>             critical | high | medium | low | none (por defecto: critical)
-      --estimate                    Sin lockfile, estima versiones con el registro npm/PyPI
+      --estimate                    Sin lockfile, estima versiones con el registro del ecosistema
       --nvd                         Enriquece con NVD (usa NVD_API_KEY si existe)
       --exploits                    Busca exploits públicos (Metasploit, Exploit-DB; descarga ~22 MB)
       --no-priority                 No consulta CISA KEV, EPSS ni Vulnrichment (sin red adicional)

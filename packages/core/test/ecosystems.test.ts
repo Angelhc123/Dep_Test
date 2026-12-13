@@ -28,7 +28,18 @@ const dep = (
 describe("Registro de plugins de ecosistema", () => {
   it("cada plugin está registrado con su id, nombre OSV y tipo purl únicos", () => {
     const plugins = ecosystemPlugins();
-    expect(plugins.map((p) => p.id)).toEqual(["npm", "PyPI"]);
+    expect(plugins.map((p) => p.id)).toEqual([
+      "npm",
+      "PyPI",
+      "Pub",
+      "Go",
+      "crates.io",
+      "Packagist",
+      "RubyGems",
+      "Hex",
+      "CRAN",
+      "Julia",
+    ]);
     for (const p of plugins) {
       expect(ecosystemPlugin(p.id)).toBe(p);
       expect(pluginByOsvName(p.osvName)).toBe(p);

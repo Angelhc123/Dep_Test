@@ -15,7 +15,16 @@ const IGNORED_DIRS = new Set([
   ".tox",
   "site-packages",
   "__pycache__",
-  "bower_components",
+  "bower_components", // Copias de dependencias de otros gestores (contienen manifiestos de terceros).
+  "vendor", // Go, PHP, Ruby
+  "target", // Rust
+  "deps", // Elixir
+  "_build", // Elixir
+  ".dart_tool", // Flutter/Dart
+  ".pub-cache",
+  ".bundle", // Ruby
+  "renv", // R (renv/library)
+  ".cargo",
 ]);
 
 export { NPM_FILES } from "../ecosystems/npm.js";

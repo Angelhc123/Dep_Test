@@ -1,4 +1,14 @@
 import type { Ecosystem } from "../domain/types.js";
+import {
+  cranPlugin,
+  cratesPlugin,
+  goPlugin,
+  hexPlugin,
+  juliaPlugin,
+  packagistPlugin,
+  pubPlugin,
+  rubygemsPlugin,
+} from "./langs.js";
 import { npmPlugin } from "./npm.js";
 import { pypiPlugin } from "./pypi.js";
 import type { EcosystemPlugin } from "./types.js";
@@ -12,6 +22,14 @@ export type * from "./types.js";
 const PLUGINS: Record<Ecosystem, EcosystemPlugin> = {
   npm: npmPlugin,
   PyPI: pypiPlugin,
+  Pub: pubPlugin,
+  Go: goPlugin,
+  "crates.io": cratesPlugin,
+  Packagist: packagistPlugin,
+  RubyGems: rubygemsPlugin,
+  Hex: hexPlugin,
+  CRAN: cranPlugin,
+  Julia: juliaPlugin,
 };
 
 export function ecosystemPlugin(ecosystem: Ecosystem): EcosystemPlugin {

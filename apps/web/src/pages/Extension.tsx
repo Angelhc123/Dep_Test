@@ -5,7 +5,7 @@ const PASOS = [
   "Abre VS Code (1.99 o superior).",
   "Ve a Extensiones (el ícono de los cuadrados en la barra lateral) → el menú “⋯” de arriba → Instalar desde VSIX…",
   "Elige el archivo depscan.vsix que descargaste y espera a que termine de instalarse.",
-  "Abre un proyecto npm o PyPI: las librerías vulnerables aparecen subrayadas.",
+  "Abre un proyecto JavaScript, Python, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R o Julia: las librerías vulnerables aparecen subrayadas.",
 ];
 
 const CAPTURAS: [string, string, string][] = [

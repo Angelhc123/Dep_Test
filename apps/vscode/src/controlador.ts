@@ -239,6 +239,17 @@ export class Controlador implements vscode.Disposable {
   }
 }
 
+/** Lockfile → manifiesto que el desarrollador edita (Fase 4). */
+const MANIFIESTO_DE_LOCK: [string, string][] = [
+  ["pubspec.lock", "pubspec.yaml"],
+  ["Cargo.lock", "Cargo.toml"],
+  ["composer.lock", "composer.json"],
+  ["Gemfile.lock", "Gemfile"],
+  ["mix.lock", "mix.exs"],
+  ["renv.lock", "DESCRIPTION"],
+  ["Manifest.toml", "Project.toml"],
+];
+
 /**
  * Archivo y posición donde se marca un hallazgo. Con lockfile el motor atribuye
  * todas las dependencias a package-lock.json; las DIRECTAS se marcan en el
@@ -264,6 +275,9 @@ async function ubicar(carpeta: vscode.WorkspaceFolder, f: Finding, textos: Map<s
   if (f.dependency.direct && /(^|\/)Pipfile\.lock$/.test(rel)) {
     candidatos.unshift(rel.replace(/Pipfile\.lock$/, "Pipfile"));
   }
+  const manifiesto = MANIFIESTO_DE_LOCK.find(([lock]) => rel === lock || rel.endsWith(`/${lock}`));
+  if (f.dependency.direct && manifiesto)
+    candidatos.unshift(rel.slice(0, -manifiesto[0].length) + manifiesto[1]);
   for (const c of candidatos) {
     const uri = vscode.Uri.file(join(carpeta.uri.fsPath, c));
     const clave = uri.toString();

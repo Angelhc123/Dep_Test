@@ -2,7 +2,7 @@
 
 Detecta **librerías vulnerables** de npm y PyPI mientras programas. Para cada una propone la **versión segura verificada**, que es la menor versión publicada sin ninguna falla conocida, y trae el agente **`@depscan`** para el chat del editor.
 
-Es el mismo motor de DepScan que usan la web y la CLI: lee `package.json` con su lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` o `bun.lock`) y los proyectos Python (`requirements.txt`, `pyproject.toml`, `Pipfile`, `poetry.lock`, `uv.lock`, `pdm.lock`) y consulta las bases públicas **OSV** (Google) y los registros de npm y PyPI.
+Es el mismo motor de DepScan que usan la web y la CLI: lee `package.json` con su lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` o `bun.lock`) los proyectos Python (`requirements.txt`, `pyproject.toml`, `Pipfile`, `poetry.lock`, `uv.lock`, `pdm.lock`) y los de Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia, y consulta las bases públicas **OSV** (Google) y los registros de npm y PyPI.
 
 ## Qué hace
 

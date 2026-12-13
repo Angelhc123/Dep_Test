@@ -10,7 +10,16 @@ const IGNORED = new Set([
   "env",
   ".tox",
   "site-packages",
-  "__pycache__",
+  "__pycache__", // Copias de dependencias de otros gestores (contienen manifiestos de terceros).
+  "vendor", // Go, PHP, Ruby
+  "target", // Rust
+  "deps", // Elixir
+  "_build", // Elixir
+  ".dart_tool", // Flutter/Dart
+  ".pub-cache",
+  ".bundle", // Ruby
+  "renv", // R (renv/library)
+  ".cargo",
 ]);
 // Misma lista que packages/core (ecosystems/*.ts); la web no puede importar valores del core.
 const MANIFESTS = new Set([
@@ -26,8 +35,27 @@ const MANIFESTS = new Set([
   "poetry.lock",
   "uv.lock",
   "pdm.lock",
+  "pubspec.yaml",
+  "pubspec.lock",
+  "go.mod",
+  "cargo.toml",
+  "cargo.lock",
+  "composer.json",
+  "composer.lock",
+  "gemfile",
+  "gemfile.lock",
+  "gems.rb",
+  "gems.locked",
+  "mix.exs",
+  "mix.lock",
+  "description",
+  "renv.lock",
+  "project.toml",
+  "manifest.toml",
+  "juliaproject.toml",
+  "juliamanifest.toml",
 ]);
-export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/;
+export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/; // solo npm (aviso de NewScan)
 
 export function isManifestPath(path: string): boolean {
   const parts = path.split("/");

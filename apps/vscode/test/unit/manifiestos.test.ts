@@ -203,3 +203,35 @@ describe("lockfiles y proyectos Python (Fase 3)", () => {
     expect(ubicarDependencia("poetry.lock", '[[package]]\nname = "urllib3"\n', "urllib3")?.line).toBe(1);
   });
 });
+
+describe("Fase 4: Flutter, Go, Rust, PHP, Ruby, Elixir, R y Julia", () => {
+  it("reconoce sus manifiestos y ubica el paquete", () => {
+    for (const f of [
+      "pubspec.yaml",
+      "go.mod",
+      "Cargo.lock",
+      "composer.json",
+      "Gemfile.lock",
+      "mix.exs",
+      "renv.lock",
+      "Manifest.toml",
+    ])
+      expect(esManifiesto(`app/${f}`), f).toBe(true);
+    expect(
+      ubicarDependencia("pubspec.yaml", "dependencies:\n  http: ^0.13.0\n  http_parser: ^4.0.0\n", "http")
+        ?.line,
+    ).toBe(1);
+    expect(
+      ubicarDependencia(
+        "go.mod",
+        "require (\n\tgithub.com/gin-gonic/gin v1.9.0\n)\n",
+        "github.com/gin-gonic/gin",
+      )?.line,
+    ).toBe(1);
+    expect(
+      ubicarDependencia("Cargo.toml", '[dependencies]\nhyper-util = "0.1"\nhyper = "0.14"\n', "hyper")?.line,
+    ).toBe(2);
+    expect(ubicarDependencia("Gemfile", 'gem "rails", "~> 6.0"\n', "rails")?.line).toBe(0);
+    expect(ubicarDependencia("mix.exs", '[{:plug, "~> 1.14"}]', "plug")?.line).toBe(0);
+  });
+});

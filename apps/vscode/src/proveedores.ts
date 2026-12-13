@@ -12,6 +12,11 @@ const SELECTOR: vscode.DocumentSelector = [
   { scheme: "file", pattern: "**/requirements*.txt" },
   { scheme: "file", pattern: "**/{yarn.lock,pnpm-lock.yaml,bun.lock}" },
   { scheme: "file", pattern: "**/{pyproject.toml,Pipfile,Pipfile.lock,poetry.lock,uv.lock,pdm.lock}" },
+  {
+    scheme: "file",
+    pattern:
+      "**/{pubspec.yaml,pubspec.lock,go.mod,Cargo.toml,Cargo.lock,composer.json,composer.lock,Gemfile,Gemfile.lock,mix.exs,mix.lock,DESCRIPTION,renv.lock,Project.toml,Manifest.toml}",
+  },
 ];
 
 const ICONO_SEV: Record<string, string> = {

@@ -82,7 +82,7 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
 
   if (!out.manifests.length) {
     out.warnings.push(
-      "no se encontraron manifiestos compatibles (package.json, lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, poetry.lock, uv.lock o pdm.lock)",
+      "no se encontraron manifiestos compatibles (package.json y lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, pubspec.yaml, go.mod, Cargo.toml, composer.json, Gemfile, mix.exs, DESCRIPTION/renv.lock o Project.toml)",
     );
   }
   return out;

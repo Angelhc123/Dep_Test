@@ -62,11 +62,8 @@ export function NewScan() {
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold">Nuevo escaneo</h1>
       <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-        Analiza proyectos JavaScript (<code>package.json</code> con <code>package-lock.json</code>,{" "}
-        <code>yarn.lock</code>, <code>pnpm-lock.yaml</code> o <code>bun.lock</code>) y Python (
-        <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>Pipfile</code>,{" "}
-        <code>poetry.lock</code>, <code>uv.lock</code> o <code>pdm.lock</code>) contra las bases públicas OSV
-        y NVD.
+        Analiza los manifiestos y lockfiles de proyectos JavaScript, Python, Flutter/Dart, Go, Rust, PHP,
+        Ruby, Elixir, R y Julia contra las bases públicas OSV y NVD.
       </p>
 
       <div
