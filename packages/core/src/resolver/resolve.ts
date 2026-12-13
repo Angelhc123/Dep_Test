@@ -1,6 +1,7 @@
 import type { Dependency, ProjectFiles } from "../domain/types.js";
 import { ecosystemPlugin, ecosystemPlugins } from "../ecosystems/index.js";
 import type { DependencyBase, PendingResolution, ResolveContext } from "../ecosystems/types.js";
+import { isSbomFile, readSbom } from "../parsers/sbom.js";
 import { mapLimit } from "../sources/http.js";
 import type { DependencyGraphSource, RegistrySource } from "../sources/ports.js";
 import { compareVersions, exactVersion, maxSatisfying } from "../versions/index.js";
@@ -152,6 +153,7 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
 
   // Cada plugin lee sus propios manifiestos; el orden de los plugins es fijo (determinista).
   for (const plugin of ecosystemPlugins()) plugin.resolve(ctx);
+  importSboms(ctx);
 
   if (pending.length && opts.estimate && opts.registry) await estimate(pending, opts.registry, out.warnings);
   if (ctx.expand.length && opts.graph) await expandWithGraph(ctx.expand, opts.graph, out);
@@ -160,8 +162,37 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
 
   if (!out.manifests.length) {
     out.warnings.push(
-      "no se encontraron manifiestos compatibles (package.json y lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, pubspec.yaml, go.mod, Cargo.toml, composer.json, Gemfile, mix.exs, DESCRIPTION/renv.lock, Project.toml, pom.xml, build.gradle(.kts), build.sbt, deps.edn, project.clj, *.csproj o packages.config)",
+      "no se encontraron manifiestos compatibles (lockfiles o manifiestos de npm, PyPI, Maven/Gradle, NuGet, Go, Cargo, Composer, Bundler, Pub, Hex, CRAN, Julia, Swift, CocoaPods, Hackage, Conan, workflows de GitHub Actions o un SBOM CycloneDX/SPDX)",
     );
   }
   return out;
+}
+
+/**
+ * SBOM importados (CycloneDX o SPDX en JSON): sus componentes se suman a lo que leyeron los
+ * plugins, sin repetir los que ya salieron de un manifiesto o lockfile del mismo proyecto.
+ */
+function importSboms(ctx: ResolveContext): void {
+  const known = new Set(ctx.out.dependencies.map((d) => `${d.ecosystem}|${d.name}|${d.resolved}`));
+  for (const path of ctx.paths.filter(isSbomFile)) {
+    let result;
+    try {
+      result = readSbom(ctx.files.get(path) ?? "", path);
+    } catch (e) {
+      ctx.out.warnings.push(`${path}: SBOM inválido (${(e as Error).message})`);
+      continue;
+    }
+    ctx.out.warnings.push(...result.warnings);
+    let added = 0;
+    for (const d of result.dependencies) {
+      if (d.dev && !ctx.includeDev) continue;
+      const key = `${d.ecosystem}|${d.name}|${d.resolved}`;
+      if (known.has(key)) continue;
+      known.add(key);
+      ctx.out.dependencies.push(d);
+      added++;
+    }
+    // Solo cuenta como manifiesto si aportó algo que no estaba en los lockfiles del proyecto.
+    if (added) ctx.out.manifests.push(path);
+  }
 }

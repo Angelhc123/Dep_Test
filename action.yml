@@ -1,0 +1,83 @@
+name: DepScan
+description: >-
+  Escanea las dependencias del repositorio (npm, PyPI, Maven/Gradle, NuGet, Go, Cargo, Composer, Bundler,
+  Pub, Swift, GitHub Actions y más) contra OSV, prioriza con CISA KEV y EPSS, y sube los hallazgos a
+  GitHub Code Scanning en formato SARIF.
+author: UPT Tacna - DepScan
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  path:
+    description: Carpeta a escanear, relativa al repositorio.
+    default: "."
+  fail-on:
+    description: "Falla el job si hay alguna falla de este nivel o superior: critical, high, medium, low o none."
+    default: high
+  upload-sarif:
+    description: Subir el resultado a GitHub Code Scanning (requiere permiso security-events write).
+    default: "true"
+  sbom:
+    description: "Además, genera un SBOM: cyclonedx, spdx o vacío para no generarlo."
+    default: ""
+  no-dev:
+    description: Ignorar las dependencias de desarrollo.
+    default: "false"
+
+outputs:
+  sarif-file:
+    description: Ruta del archivo SARIF generado.
+    value: ${{ steps.scan.outputs.sarif }}
+  sbom-file:
+    description: Ruta del SBOM generado, si se pidió.
+    value: ${{ steps.sbom.outputs.file }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+
+    - name: Instalar DepScan
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --no-audit --no-fund --ignore-scripts
+        npx tsc -b packages/core apps/cli
+
+    - name: Escanear
+      id: scan
+      shell: bash
+      env:
+        DEPSCAN_CLI: ${{ github.action_path }}/apps/cli/dist/index.js
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        NO_DEV: ${{ inputs.no-dev }}
+      run: |
+        args=("$SCAN_PATH" --format sarif --output depscan.sarif --fail-on "$FAIL_ON")
+        if [ "$NO_DEV" = "true" ]; then args+=(--no-dev); fi
+        echo "sarif=depscan.sarif" >> "$GITHUB_OUTPUT"
+        # Primero el resultado legible en el log; el código de salida lo decide --fail-on.
+        node "$DEPSCAN_CLI" "${args[@]}"
+
+    - name: Generar SBOM
+      id: sbom
+      if: always() && inputs.sbom != ''
+      shell: bash
+      env:
+        DEPSCAN_CLI: ${{ github.action_path }}/apps/cli/dist/index.js
+        SCAN_PATH: ${{ inputs.path }}
+        SBOM_FORMAT: ${{ inputs.sbom }}
+      run: |
+        case "$SBOM_FORMAT" in cyclonedx) ext=cdx.json ;; spdx) ext=spdx.json ;; *) echo "sbom debe ser cyclonedx o spdx"; exit 1 ;; esac
+        node "$DEPSCAN_CLI" "$SCAN_PATH" --format "$SBOM_FORMAT" --output "depscan.$ext" --fail-on none
+        echo "file=depscan.$ext" >> "$GITHUB_OUTPUT"
+
+    - name: Subir a GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && steps.scan.outputs.sarif != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: depscan.sarif
+        category: depscan

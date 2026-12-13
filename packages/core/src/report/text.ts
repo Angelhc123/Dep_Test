@@ -86,6 +86,16 @@ export function renderText(r: ScanReport, color = true): string {
     }
   }
 
+  if (r.suppressed?.length) {
+    lines.push("", c(COLORS.bold, `Suprimidas por VEX (${r.suppressed.length}):`));
+    for (const v of r.suppressed)
+      lines.push(
+        `  ${v.id} en ${v.dependency.name} ${v.dependency.version}: ${v.status === "fixed" ? "corregida" : "no afecta"}${
+          v.justification ? ` (${v.justification})` : ""
+        } · ${v.source}`,
+      );
+  }
+
   if (r.warnings.length) {
     lines.push("", c(COLORS.yellow, "Advertencias:"));
     for (const w of r.warnings) lines.push(`  - ${w}`);

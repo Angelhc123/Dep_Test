@@ -5,6 +5,7 @@ const RESOLUTION_LABEL: Record<Resolution, string> = {
   lockfile: "lockfile",
   "exact-pin": "versión fija",
   "deps-dev": "deps.dev (sin lockfile)",
+  sbom: "SBOM importado",
   "registry-estimate": "estimada",
   unknown: "no determinable",
 };

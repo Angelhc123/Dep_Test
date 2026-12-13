@@ -143,7 +143,7 @@ export function renderHtml(r: ScanReport): string {
   const ALERT_LEVEL = { critical: "Crítica", high: "Alta", warning: "Aviso", info: "Info" } as const;
   const ALERT_CLASS = { critical: "critical", high: "high", warning: "medium", info: "low" } as const;
   const alerts = r.alerts?.length
-    ? `<section><h2>Alertas de salud</h2><p class="muted">No son vulnerabilidades con CVE (salvo el malware): paquetes maliciosos, deprecados o con la versión retirada del registro.</p><div class="table"><table><tbody>${r.alerts
+    ? `<section><h2>Alertas de salud</h2><p class="muted">No son vulnerabilidades con CVE (salvo el malware): paquetes maliciosos, deprecados o retirados, componentes sin soporte, repositorios abandonados y licencias que conviene revisar.</p><div class="table"><table><tbody>${r.alerts
         .map(
           (a) =>
             `<tr><td><span class="sev ${ALERT_CLASS[a.level]}">${ALERT_LEVEL[a.level]}</span></td><td>${esc(a.message)}${
@@ -195,6 +195,18 @@ ul{margin:0;padding-left:18px}li{margin:3px 0}.sev{font-size:11px;font-weight:70
       : ""
   }</div>
 ${alerts}
+${
+  r.suppressed?.length
+    ? `<section><h2>Suprimidas por VEX</h2><p class="muted">El proyecto declaró que no le afectan o que ya están corregidas.</p><ul>${r.suppressed
+        .map(
+          (v) =>
+            `<li><code>${esc(v.id)}</code> en ${esc(v.dependency.name)} ${esc(v.dependency.version ?? "")}: ${
+              v.status === "fixed" ? "corregida" : "no afecta"
+            }${v.justification ? ` (${esc(v.justification)})` : ""} · ${esc(v.source)}</li>`,
+        )
+        .join("")}</ul></section>`
+    : ""
+}
 ${warnings}
 ${findings}
 <section><h2>Limitaciones</h2><ul class="muted">

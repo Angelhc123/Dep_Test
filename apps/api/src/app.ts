@@ -12,6 +12,10 @@ import {
   DepsDevClient,
   EndOfLifeClient,
   OssIndexClient,
+  renderCycloneDx,
+  renderOpenVex,
+  renderSarif,
+  renderSpdx,
   KevClient,
   NvdClient,
   OsvClient,
@@ -481,6 +485,27 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         .send(pdf);
     },
   );
+
+  // Fase 9: SARIF (GitHub Code Scanning), SBOM CycloneDX/SPDX y plantilla OpenVEX.
+  const EXPORTS = {
+    sarif: { render: renderSarif, ext: "sarif", type: "application/sarif+json" },
+    cyclonedx: { render: renderCycloneDx, ext: "cdx.json", type: "application/vnd.cyclonedx+json" },
+    spdx: { render: renderSpdx, ext: "spdx.json", type: "application/spdx+json" },
+    openvex: { render: renderOpenVex, ext: "openvex.json", type: "application/json" },
+  } as const;
+  app.get<{ Params: { id: string; format: string } }>("/api/scans/:id/export/:format", async (req, reply) => {
+    const exp = EXPORTS[req.params.format as keyof typeof EXPORTS];
+    if (!exp)
+      return reply.status(400).send({ error: "Formato no válido (sarif, cyclonedx, spdx u openvex)" });
+    const scan = readable(req, req.params.id);
+    if (!scan) return reply.status(404).send({ error: "Escaneo no encontrado" });
+    track(req, `export_${req.params.format as keyof typeof EXPORTS}`);
+    return reply
+      .type(`${exp.type}; charset=utf-8`)
+      .header("Content-Disposition", `attachment; filename="${downloadName(scan, exp.ext)}"`)
+      .header("Cache-Control", "private, no-store")
+      .send(exp.render(scan.report));
+  });
 
   app.delete<{ Params: { id: string } }>("/api/scans/:id", async (req, reply) => {
     const owner = ownerKey(req);

@@ -6,7 +6,9 @@ Lee los manifiestos y lockfiles de un proyecto — JavaScript: `package.json` co
 (`go.mod`), Rust (`Cargo.lock`), PHP (`composer.lock`), Ruby (`Gemfile.lock`), Elixir/Erlang (`mix.lock`), R
 (`renv.lock`), Julia (`Manifest.toml`), Java/Kotlin/Android/Scala/Clojure (`pom.xml`, `build.gradle(.kts)`,
 `libs.versions.toml`, `gradle.lockfile`, `build.sbt`, `deps.edn`, `project.clj`; sin lockfile, las transitivas
-vienen de **deps.dev**) y .NET (`*.csproj`, `Directory.Packages.props`, `packages.lock.json`, `packages.config`) —,
+vienen de **deps.dev**), .NET (`*.csproj`, `Directory.Packages.props`, `packages.lock.json`, `packages.config`),
+iOS/macOS (`Package.resolved`, `Podfile.lock`), Haskell (`cabal.project.freeze`, `stack.yaml.lock`), C/C++ con Conan
+(`conan.lock`), los workflows de **GitHub Actions** y cualquier **SBOM CycloneDX o SPDX** —,
 obtiene la **versión
 exacta** de cada dependencia directa y transitiva, la cruza con **OSV** (y opcionalmente **NVD**) y aplica lógica propia:
 deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura con aviso de salto mayor y semáforo de riesgo.
@@ -15,7 +17,11 @@ deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura 
 - **Login con Google y GitHub**: importa tus repos (también los privados) y escanéalos con un clic.
 - **Soluciones por hallazgo**: versión recomendada, todas las versiones seguras de la librería, comandos
   (`npm install`, `npm update`, `overrides`, `pip install`) y, si sigues con la versión vulnerable, mitigaciones y parches.
-- **Reporte descargable en HTML y PDF.**
+- **Alertas de salud** aparte de las vulnerabilidades: malware, paquetes deprecados o retirados, frameworks, runtimes e
+  imágenes Docker sin soporte (endoflife.date), repositorios abandonados (OpenSSF Scorecard), licencias copyleft y
+  acciones de GitHub sin fijar por SHA.
+- **Reporte descargable en HTML y PDF**, y exportación a **SARIF** (GitHub Code Scanning), **CycloneDX 1.6** y
+  **SPDX 2.3** (SBOM) y **OpenVEX**.
 - **API** REST (Fastify + SQLite).
 - **CLI** para CI: código de salida ≠ 0 si hay hallazgos sobre el umbral.
 - Despliegue en **Railway** con un solo servicio.
@@ -55,6 +61,32 @@ npm run scan -- --help
 | `--no-priority`                               | No consulta CISA KEV, EPSS ni Vulnrichment (priorización P0–P6, ADR-013).            |
 | `--no-dev`                                    | Ignora dependencias de desarrollo.                                                   |
 | `--no-remediation`                            | No calcula versiones seguras ni mitigaciones (más rápido).                           |
+| `--no-health`                                 | No revisa deprecados, fin de soporte, licencias ni Scorecard.                        |
+| `-f sarif\|cyclonedx\|spdx\|openvex`          | Salida para Code Scanning, SBOM o plantilla VEX (además de `table`, `json`, `html`). |
+
+### En GitHub Actions
+
+El repositorio es también una acción (`action.yml`): escanea, sube el SARIF a Code Scanning y falla el job según
+el umbral.
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@v4
+  - uses: Angelhc123/Dep_Test@main # mejor: fíjala por SHA
+    with:
+      fail-on: high # critical | high | medium | low | none
+      sbom: cyclonedx # opcional: también genera depscan.cdx.json
+```
+
+### "No me afecta": archivos VEX
+
+Si una falla no aplica a tu proyecto (por ejemplo, la función vulnerable nunca se llama), exporta la plantilla
+OpenVEX (`-f openvex` o desde la web), cambia su `status` a `not_affected` con una `justification` y guárdala en la
+raíz como `.depscan-vex.json`. DepScan la respeta en los escaneos siguientes: la falla sale de los hallazgos y queda
+listada como "suprimida por VEX", con su justificación. También acepta `*.openvex.json` y el análisis VEX de CycloneDX.
 
 ## Pruebas y calidad
 

@@ -95,7 +95,13 @@ const CONTAINER_FILE =
 export function isRuntimeFile(path: string): boolean {
   if (path.split("/").some((seg) => IGNORED.has(seg))) return false;
   const base = path.slice(path.lastIndexOf("/") + 1);
-  return RUNTIME_FILES.has(base) || CONTAINER_FILE.test(base);
+  // Los archivos VEX (.depscan-vex.json, *.openvex.json) también se envían: suprimen fallas declaradas.
+  return (
+    RUNTIME_FILES.has(base) ||
+    CONTAINER_FILE.test(base) ||
+    base.toLowerCase() === ".depscan-vex.json" ||
+    /\.(openvex|vex)\.json$/i.test(base)
+  );
 }
 
 export function isManifestPath(path: string): boolean {
@@ -103,6 +109,9 @@ export function isManifestPath(path: string): boolean {
   if (parts.some((p) => IGNORED.has(p))) return false;
   const name = parts.at(-1)!.toLowerCase();
   if (MANIFESTS.has(name) || /\.(cs|fs|vb)proj$|\.cabal$/.test(name)) return true;
+  // SBOM importables (CycloneDX o SPDX en JSON).
+  if (name === "bom.json" || name === "sbom.json" || /\.(cdx|cyclonedx|spdx|sbom)\.json$/.test(name))
+    return true;
   // GitHub Actions: workflows y acciones compuestas.
   if (/(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i.test(path) || /^action\.ya?ml$/.test(name)) return true;
   return (

@@ -31,6 +31,11 @@ export { DepsDevClient, DEPSDEV_URL } from "./sources/depsdev/depsdev-client.js"
 export { OssIndexClient, OSSINDEX_URL, purlOf } from "./sources/ossindex/ossindex-client.js";
 export { EndOfLifeClient, ENDOFLIFE_URL } from "./sources/endoflife/endoflife-client.js";
 export { isRuntimeFile } from "./analysis/lifecycle.js";
+export { isVexFile, parseVex, type VexStatement } from "./analysis/vex.js";
+export { isSbomFile } from "./parsers/sbom.js";
+export { packageUrl } from "./report/purl.js";
+export { renderSarif } from "./report/sarif.js";
+export { renderCycloneDx, renderOpenVex, renderSpdx } from "./report/sbom.js";
 export { EpssClient, EPSS_URL } from "./sources/exploitation/epss-client.js";
 export { VulnrichmentClient, vulnrichmentPath } from "./sources/exploitation/vulnrichment-client.js";
 export {

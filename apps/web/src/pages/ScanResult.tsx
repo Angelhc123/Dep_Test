@@ -11,6 +11,21 @@ import { VulnDrawer } from "../components/VulnDrawer";
 import { api } from "../lib/api";
 import { formatDate, SEVERITY_COLOR } from "../lib/format";
 
+const EXPORTS = [
+  {
+    format: "cyclonedx",
+    label: "SBOM CycloneDX 1.6",
+    hint: "Inventario con vulnerabilidades y análisis VEX",
+  },
+  { format: "spdx", label: "SBOM SPDX 2.3", hint: "Inventario en el formato estándar ISO/IEC 5962" },
+  { format: "sarif", label: "SARIF 2.1.0", hint: "Para subir a GitHub Code Scanning" },
+  {
+    format: "openvex",
+    label: "Plantilla OpenVEX",
+    hint: "Marca lo que no te afecta y guárdala como .depscan-vex.json",
+  },
+] as const;
+
 export function ScanResult({ id }: { id: string }) {
   const scan = useQuery({ queryKey: ["scan", id], queryFn: () => api.getScan(id) });
   const [tab, setTab] = useState<"findings" | "deps">("findings");
@@ -76,6 +91,24 @@ export function ScanResult({ id }: { id: string }) {
               Descargar PDF
             </a>
           </div>
+          <details className="relative text-sm">
+            <summary className="cursor-pointer rounded-lg border border-zinc-300 px-3 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+              Exportar SBOM / SARIF
+            </summary>
+            <ul className="absolute right-0 z-10 mt-1 w-72 rounded-lg border border-zinc-300 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+              {EXPORTS.map((e) => (
+                <li key={e.format}>
+                  <a
+                    href={api.exportUrl(id, e.format)}
+                    className="block rounded px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    <span className="font-medium">{e.label}</span>
+                    <span className="block text-xs text-zinc-500">{e.hint}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
       </header>
 
@@ -127,6 +160,26 @@ export function ScanResult({ id }: { id: string }) {
 
       {/* Reportes guardados antes de la Fase 1 no tienen alertas. */}
       <AlertsPanel alerts={r.alerts ?? []} />
+
+      {r.suppressed?.length ? (
+        <Card>
+          <h2 className="font-semibold">Suprimidas por VEX ({r.suppressed.length})</h2>
+          <p className="mb-2 text-xs text-zinc-500">
+            El proyecto declaró que estas fallas no le afectan o ya están corregidas. No cuentan en los
+            hallazgos; revisa periódicamente que la justificación siga siendo válida.
+          </p>
+          <ul className="space-y-1 text-sm">
+            {r.suppressed.map((v) => (
+              <li key={`${v.id}-${v.dependency.name}-${v.dependency.version}`}>
+                <span className="font-mono">{v.id}</span> en {v.dependency.name} {v.dependency.version}:{" "}
+                {v.status === "fixed" ? "corregida" : "no afecta"}
+                {v.justification && <span className="text-zinc-500"> ({v.justification})</span>}
+                <span className="text-xs text-zinc-500"> · {v.source}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <div>
         <div className="mb-3 flex gap-4 border-b border-zinc-200 dark:border-zinc-800" role="tablist">

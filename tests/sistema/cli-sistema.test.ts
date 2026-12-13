@@ -27,6 +27,27 @@ describe("Sistema: CLI", () => {
     expect(r.stderr).toContain("--output debe estar dentro de la carpeta actual");
   });
 
+  it("genera SARIF, CycloneDX, SPDX y OpenVEX válidos como JSON (Fase 9)", () => {
+    const expected: Record<string, (doc: Record<string, unknown>) => unknown> = {
+      sarif: (d) => d.version,
+      cyclonedx: (d) => d.specVersion,
+      spdx: (d) => d.spdxVersion,
+      openvex: (d) => d["@context"],
+    };
+    const values: Record<string, unknown> = {};
+    for (const [format, pick] of Object.entries(expected)) {
+      const r = cli("--format", format, "--no-color", "tests/sistema");
+      expect(r.status, `${format}: ${r.stderr}`).toBe(0);
+      values[format] = pick(JSON.parse(r.stdout) as Record<string, unknown>);
+    }
+    expect(values).toEqual({
+      sarif: "2.1.0",
+      cyclonedx: "1.6",
+      spdx: "SPDX-2.3",
+      openvex: "https://openvex.dev/ns/v0.2.0",
+    });
+  });
+
   it("una carpeta sin manifiestos no falla el pipeline", () => {
     const r = cli("--no-color", "tests/sistema");
     expect(r.status).toBe(0);

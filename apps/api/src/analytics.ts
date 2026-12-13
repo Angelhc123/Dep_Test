@@ -48,6 +48,10 @@ export const FEATURE_EVENTS = [
   "open_remediation",
   "github_repos",
   "export_my_data",
+  "export_sarif",
+  "export_cyclonedx",
+  "export_spdx",
+  "export_openvex",
 ] as const;
 export type FeatureEvent = (typeof FEATURE_EVENTS)[number];
 

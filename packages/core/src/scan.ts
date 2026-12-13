@@ -26,8 +26,10 @@ import {
   type ScanReport,
   type ScanTarget,
   type SourceStatus,
+  type SuppressedVuln,
 } from "./domain/types.js";
 import { isAffected } from "./analysis/affected.js";
+import { isVexFile, parseVex, suppressedEntry, vexFor, type VexStatement } from "./analysis/vex.js";
 import { boundOpenRanges, probeVersion } from "./ecosystems/actions.js";
 import { ecosystemPlugin } from "./ecosystems/index.js";
 import { resolveProject } from "./resolver/resolve.js";
@@ -93,6 +95,8 @@ export interface ScanOptions {
   health?: boolean;
   /** Fecha de referencia para el fin de soporte (pruebas). Por defecto, ahora. */
   now?: number;
+  /** Declaraciones VEX adicionales a las del proyecto (.depscan-vex.json, *.openvex.json). */
+  vex?: VexStatement[];
   /** Consultar KEV, EPSS, exploits y Vulnrichment si hay fuentes (por defecto true). */
   prioritize?: boolean;
   /** Umbral de EPSS para considerar explotable una falla (por defecto 0.1 = 10 %). */
@@ -320,6 +324,30 @@ export async function scanProject(
     }
   }
 
+  // VEX (Fase 9): lo que el proyecto declaró "no me afecta" o corregido sale de los hallazgos
+  // antes de calcular el resumen, y queda registrado en report.suppressed.
+  const vex = [...(opts.vex ?? [])];
+  for (const [path, text] of files) {
+    if (!isVexFile(path)) continue;
+    try {
+      vex.push(...parseVex(text, path));
+    } catch (e) {
+      warnings.push(`${path}: archivo VEX inválido (${(e as Error).message}); no se aplicó`);
+    }
+  }
+  const suppressed: SuppressedVuln[] = [];
+  if (vex.length) {
+    for (const [d, items] of perDep) {
+      const keep = items.filter((i) => {
+        const s = vexFor(d, i.vuln, vex);
+        if (s) suppressed.push(suppressedEntry(d, i.vuln.id, s));
+        return !s;
+      });
+      if (keep.length) perDep.set(d, keep);
+      else perDep.delete(d);
+    }
+  }
+
   progress("Analizando resultados", 75);
   const findings: Finding[] = sortFindings(
     [...perDep.entries()].map(([d, items]) => buildFinding(d, items, opts.epssThreshold)),
@@ -416,6 +444,7 @@ export async function scanProject(
     reportVersion: REPORT_VERSION,
     sourcesStatus,
     alerts: sortAlerts(alerts),
+    ...(suppressed.length ? { suppressed } : {}),
   };
 }
 

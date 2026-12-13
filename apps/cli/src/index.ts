@@ -17,16 +17,31 @@ import {
   parseGithubRepo,
   readProjectDirectory,
   RegistryClient,
+  renderCycloneDx,
   renderHtml,
+  renderOpenVex,
+  renderSarif,
+  renderSpdx,
   renderText,
   scanProject,
   SCANNER_VERSION,
   shouldFail,
   type FailThreshold,
   type ProjectFiles,
+  type ScanReport,
   type ScanTarget,
   VulnrichmentClient,
 } from "@depscan/core";
+
+/** Formatos de archivo (todos menos la tabla de la terminal). */
+const RENDERERS: Record<string, (r: ScanReport) => string> = {
+  json: (r) => JSON.stringify(r, null, 2),
+  html: (r) => renderHtml(r),
+  sarif: (r) => renderSarif(r),
+  cyclonedx: (r) => renderCycloneDx(r),
+  spdx: (r) => renderSpdx(r),
+  openvex: (r) => renderOpenVex(r),
+};
 
 const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R, Julia, Swift, CocoaPods, Haskell, C/C++, GitHub Actions y Docker)
 
@@ -35,7 +50,8 @@ Uso:
   depscan --github owner/repo[@ref] Escanea un repositorio público de GitHub
 
 Opciones:
-  -f, --format <table|json|html>    Formato de salida (por defecto: table)
+  -f, --format <formato>            table (por defecto), json, html, sarif (GitHub Code Scanning),
+                                    cyclonedx o spdx (SBOM) y openvex (plantilla VEX para editar)
   -o, --output <archivo>            Escribe el reporte en un archivo
       --fail-on <nivel>             critical | high | medium | low | none (por defecto: critical)
       --estimate                    Sin lockfile, estima versiones con el registro del ecosistema
@@ -79,7 +95,7 @@ async function main(): Promise<number> {
     return 0;
   }
   const format = values.format!;
-  if (!["table", "json", "html"].includes(format)) throw new Error(`Formato no válido: ${format}`);
+  if (!(format in RENDERERS) && format !== "table") throw new Error(`Formato no válido: ${format}`);
   const failOn = values["fail-on"] as FailThreshold;
   if (!THRESHOLDS.includes(failOn)) throw new Error(`--fail-on no válido: ${failOn}`);
 
@@ -140,12 +156,7 @@ async function main(): Promise<number> {
   );
 
   const color = !values["no-color"] && !values.output && process.stdout.isTTY;
-  const out =
-    format === "json"
-      ? JSON.stringify(report, null, 2)
-      : format === "html"
-        ? renderHtml(report)
-        : renderText(report, color);
+  const out = format === "table" ? renderText(report, color) : RENDERERS[format]!(report);
   if (values.output) {
     // El reporte solo se escribe dentro de la carpeta actual (evita path traversal: ../../etc/x).
     const destino = resolve(process.cwd(), values.output);

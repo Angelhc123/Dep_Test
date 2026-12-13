@@ -250,6 +250,8 @@ export const api = {
   reportHtmlUrl: (id: string, download = false) =>
     `/api/scans/${enc(id)}/report.html${download ? "?download=1" : ""}`,
   reportPdfUrl: (id: string) => `/api/scans/${enc(id)}/report.pdf`,
+  exportUrl: (id: string, format: "sarif" | "cyclonedx" | "spdx" | "openvex") =>
+    `/api/scans/${enc(id)}/export/${format}`,
   // Privacidad (Ley 29733): derechos de acceso, cancelación y consentimiento.
   exportMyDataUrl: "/api/me/export",
   deleteAccount: () => request<void>("/api/me", { method: "DELETE" }),

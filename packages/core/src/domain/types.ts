@@ -24,7 +24,7 @@ export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 export type Risk = "red" | "yellow" | "green";
 
 /** Cómo se obtuvo la versión exacta de una dependencia. */
-export type Resolution = "lockfile" | "exact-pin" | "deps-dev" | "registry-estimate" | "unknown";
+export type Resolution = "lockfile" | "exact-pin" | "deps-dev" | "sbom" | "registry-estimate" | "unknown";
 
 /** Archivos de un proyecto: ruta relativa (con "/") → contenido. */
 export type ProjectFiles = Map<string, string>;
@@ -251,6 +251,20 @@ export interface ScanReport {
   sourcesStatus?: Record<string, SourceStatus>;
   /** Alertas de salud (malware, deprecados, versiones retiradas…). Ausente en reportes anteriores. */
   alerts?: HealthAlert[];
+  /** Fallas que el proyecto declaró "no me afecta" o corregidas en un archivo VEX (Fase 9). */
+  suppressed?: SuppressedVuln[];
+}
+
+/** Falla suprimida por una declaración VEX del proyecto: sale de los hallazgos pero queda registrada. */
+export interface SuppressedVuln {
+  dependency: { name: string; ecosystem: Ecosystem; version: string | null };
+  id: string;
+  status: "not_affected" | "fixed";
+  /** Justificación de OpenVEX (vulnerable_code_not_in_execute_path…) o de CycloneDX. */
+  justification?: string;
+  impact?: string;
+  /** Archivo VEX de donde salió. */
+  source: string;
 }
 
 /** Versión actual del formato de ScanReport. */

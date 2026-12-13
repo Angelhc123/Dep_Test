@@ -2,6 +2,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ProjectFiles } from "../domain/types.js";
 import { isRuntimeFile } from "../analysis/lifecycle.js";
+import { isVexFile } from "../analysis/vex.js";
+import { isSbomFile } from "../parsers/sbom.js";
 import { ecosystemPlugins } from "../ecosystems/index.js";
 
 const IGNORED_DIRS = new Set([
@@ -41,7 +43,7 @@ export function isIgnoredPath(path: string): boolean {
 /** ¿Es un manifiesto o lockfile de algún ecosistema soportado? */
 export function isManifestPath(path: string): boolean {
   if (isIgnoredPath(path)) return false;
-  return ecosystemPlugins().some((p) => p.isManifest(path));
+  return isSbomFile(path) || ecosystemPlugins().some((p) => p.isManifest(path));
 }
 
 /**
@@ -50,7 +52,7 @@ export function isManifestPath(path: string): boolean {
  */
 export function isProjectFile(path: string): boolean {
   if (isIgnoredPath(path)) return false;
-  return isManifestPath(path) || isRuntimeFile(path);
+  return isManifestPath(path) || isRuntimeFile(path) || isVexFile(path);
 }
 
 /** Lee del disco los manifiestos de un proyecto (recursivo, ignorando node_modules, venv, etc.). */
