@@ -67,7 +67,8 @@ export async function readProjectDirectory(root: string, maxFiles = 300): Promis
       if (files.size >= maxFiles) return;
       const full = join(dir, e.name);
       if (e.isDirectory()) {
-        if (!IGNORED_DIRS.has(e.name) && !e.name.startsWith(".")) await walk(full);
+        // Carpetas ocultas no, salvo .github (workflows de GitHub Actions).
+        if (!IGNORED_DIRS.has(e.name) && (!e.name.startsWith(".") || e.name === ".github")) await walk(full);
         continue;
       }
       if (!e.isFile()) continue;

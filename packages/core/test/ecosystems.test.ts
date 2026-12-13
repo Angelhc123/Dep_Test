@@ -46,6 +46,7 @@ describe("Registro de plugins de ecosistema", () => {
       "Hackage",
       "ConanCenter",
       "Bioconductor",
+      "GitHub Actions",
     ]);
     for (const p of plugins) {
       expect(ecosystemPlugin(p.id)).toBe(p);

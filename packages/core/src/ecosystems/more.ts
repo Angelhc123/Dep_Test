@@ -33,7 +33,7 @@ interface Def {
   label: string;
   purlType: string;
   shortTag: string;
-  discovery?: "osv" | "ossindex";
+  discovery?: "osv" | "ossindex" | "osv-package";
   versions: DialectOptions;
   normalizeName?: (n: string) => string;
   files: Omit<DirectorySpec, "ecosystem">;

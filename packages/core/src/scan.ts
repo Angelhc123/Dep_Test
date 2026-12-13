@@ -11,6 +11,7 @@ import { malwareAlerts, registryAlerts, sortAlerts } from "./analysis/health.js"
 import {
   detectRuntimes,
   lifecycleAlert,
+  unpinnedActionAlerts,
   metadataAlerts,
   purlWithoutVersion,
   type LifecycleSubject,
@@ -26,6 +27,8 @@ import {
   type ScanTarget,
   type SourceStatus,
 } from "./domain/types.js";
+import { isAffected } from "./analysis/affected.js";
+import { boundOpenRanges, probeVersion } from "./ecosystems/actions.js";
 import { ecosystemPlugin } from "./ecosystems/index.js";
 import { resolveProject } from "./resolver/resolve.js";
 import { mapLimit } from "./sources/http.js";
@@ -143,9 +146,10 @@ export async function scanProject(
     queries.set(queryKey(q), q);
   }
   // Una sola fuente descubre en cada ecosistema: OSV, salvo los que declaran OSS Index.
-  const viaOssIndex = (q: PackageQuery) => ecosystemPlugin(q.ecosystem).discovery === "ossindex";
-  const queryList = [...queries.values()].filter((q) => !viaOssIndex(q));
-  const ossList = [...queries.values()].filter(viaOssIndex);
+  const discovery = (q: PackageQuery) => ecosystemPlugin(q.ecosystem).discovery ?? "osv";
+  const queryList = [...queries.values()].filter((q) => discovery(q) === "osv");
+  const ossList = [...queries.values()].filter((q) => discovery(q) === "ossindex");
+  const byPackageList = [...queries.values()].filter((q) => discovery(q) === "osv-package");
 
   progress(`Consultando OSV (${queryList.length} paquetes)`, 20);
   const idsPerQuery = queryList.length ? await sources.osv.queryBatch(queryList) : [];
@@ -183,6 +187,28 @@ export async function scanProject(
   for (const id of ossIds) {
     const v = await sources.ossIndex!.getVulnerability(id);
     if (v) details.set(id, v);
+  }
+  // Ecosistemas cuya consulta por versión no evalúa rangos en OSV (GitHub Actions): se piden
+  // todos los avisos del paquete y se evalúan aquí con el comparador propio.
+  if (byPackageList.length && sources.osv.queryPackage) {
+    const advisories = new Map<string, OsvVulnerability[]>();
+    await mapLimit([...new Set(byPackageList.map((q) => `${q.ecosystem}|${q.name}`))], 6, async (key) => {
+      const [ecosystem, name] = key.split("|") as [PackageQuery["ecosystem"], string];
+      advisories.set(key, await sources.osv.queryPackage!(name, ecosystem).catch(() => []));
+    });
+    for (const q of byPackageList) {
+      const ids: string[] = [];
+      for (const v of advisories.get(`${q.ecosystem}|${q.name}`) ?? []) {
+        if (v.withdrawn) continue;
+        const entries = (v.affected ?? []).filter(
+          (a) => a.package?.name?.toLowerCase() === q.name.toLowerCase(),
+        );
+        if (!isAffected(probeVersion(q.version), boundOpenRanges(entries), q.ecosystem)) continue;
+        ids.push(v.id);
+        details.set(v.id, v);
+      }
+      idsByKey.set(queryKey(q), ids);
+    }
   }
 
   // Normaliza y deduplica por dependencia.
@@ -414,6 +440,7 @@ async function lifecycleAndMetadata(
   },
 ): Promise<void> {
   const { alerts, warnings, sourcesStatus, progress } = out;
+  alerts.push(...unpinnedActionAlerts(deps));
   const now = opts.now ?? Date.now();
   const lifecycle = sources.lifecycle;
   sourcesStatus.endOfLife = lifecycle ? "ok" : "disabled";
@@ -438,8 +465,11 @@ async function lifecycleAndMetadata(
           subjects.push({ productId, version: d.resolved!, dependency: d });
         }
       }
-      for (const r of detectRuntimes(files))
-        subjects.push({ productId: r.product, version: r.version, runtime: r });
+      for (const r of detectRuntimes(files)) {
+        // Las imágenes de contenedor se buscan por su purl en el índice de endoflife.date.
+        const productId = r.product ?? (r.purl ? await lifecycle.productForPurl(r.purl) : null);
+        if (productId) subjects.push({ productId, version: r.version, runtime: r });
+      }
 
       const products = new Map<string, Awaited<ReturnType<LifecycleSource["product"]>>>();
       let failed = 0;

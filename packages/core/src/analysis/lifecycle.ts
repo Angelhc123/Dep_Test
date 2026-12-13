@@ -22,16 +22,97 @@ const RUNTIME_FILES = new Set([
   ".tool-versions",
 ]);
 
+/** Dockerfile, Containerfile, api.Dockerfile, Dockerfile.prod, docker-compose.yml, compose.yaml… */
+const CONTAINER_FILE =
+  /^(Dockerfile|Containerfile)(\..+)?$|\.(Dockerfile|Containerfile)$|^(docker-)?compose(\.[\w-]+)?\.ya?ml$/i;
+
 export function isRuntimeFile(path: string): boolean {
-  return RUNTIME_FILES.has(path.slice(path.lastIndexOf("/") + 1));
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return RUNTIME_FILES.has(base) || CONTAINER_FILE.test(base);
 }
 
 /** Runtime declarado: `exact` si el archivo dice cuál se usa; si no, es el mínimo compatible. */
 export interface RuntimeUse {
-  product: string;
+  /** Producto de endoflife.date; si falta, se busca por `purl` (imágenes de contenedor). */
+  product?: string;
+  purl?: string;
+  /** Versión, o nombre en código si `codename` (debian:bookworm, ubuntu:jammy). */
   version: string;
+  codename?: boolean;
   file: string;
   exact: boolean;
+  /** Imagen de contenedor tal como aparece ("node:16-alpine"). */
+  image?: string;
+}
+
+/**
+ * Imágenes oficiales que endoflife.date no lista por purl (comprobado el 2026-12-13); el resto
+ * se busca por `pkg:docker/library/<imagen>`.
+ */
+const IMAGE_PRODUCTS: Record<string, string> = {
+  ubuntu: "ubuntu",
+  debian: "debian",
+  alpine: "alpine-linux",
+  nginx: "nginx",
+  php: "php",
+  "eclipse-temurin": "eclipse-temurin",
+  mongo: "mongodb",
+  centos: "centos",
+  fedora: "fedora",
+  rabbitmq: "rabbitmq",
+  elasticsearch: "elasticsearch",
+  tomcat: "tomcat",
+  httpd: "apache-http-server",
+  "mcr.microsoft.com/dotnet/sdk": "dotnet",
+  "mcr.microsoft.com/dotnet/aspnet": "dotnet",
+  "mcr.microsoft.com/dotnet/runtime": "dotnet",
+};
+
+/** "node:16-alpine" → producto/purl y versión; null si no se puede saber (latest, variables, digest solo). */
+export function imageRuntime(image: string, file: string): RuntimeUse | null {
+  if (image.includes("$") || image === "scratch") return null;
+  const at = image.indexOf("@");
+  const ref = at === -1 ? image : image.slice(0, at);
+  const colon = ref.lastIndexOf(":");
+  const slash = ref.lastIndexOf("/");
+  if (colon === -1 || colon < slash) return null; // sin etiqueta = latest
+  let name = ref.slice(0, colon).toLowerCase();
+  const tag = ref.slice(colon + 1);
+  name = name
+    .replace(/^(docker\.io|index\.docker\.io|registry-1\.docker\.io)\//, "")
+    .replace(/^library\//, "");
+  const product = IMAGE_PRODUCTS[name];
+  const official = !name.includes("/");
+  if (!product && !official && name.split("/")[0]!.includes(".")) return null; // otro registro
+  const version = /^v?(\d+(?:\.\d+)*)/.exec(tag)?.[1];
+  const codename = !version ? /^([a-z]+)(?:-|$)/.exec(tag)?.[1] : undefined;
+  if (
+    !version &&
+    (!codename || ["latest", "lts", "stable", "current", "edge", "slim", "alpine"].includes(codename))
+  )
+    return null;
+  return {
+    ...(product ? { product } : { purl: `pkg:docker/${official ? "library/" : ""}${name}` }),
+    version: version ?? codename!,
+    ...(version ? {} : { codename: true }),
+    file,
+    exact: true,
+    image,
+  };
+}
+
+/** Imágenes de `FROM` (sin las etapas previas del mismo Dockerfile) y de `image:` en compose. */
+export function readImages(text: string, path: string): string[] {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  if (/compose/i.test(base) && /\.ya?ml$/i.test(base))
+    return [...text.matchAll(/^\s*image:\s*["']?([^"'\s#]+)/gm)].map((m) => m[1]!);
+  const stages = new Set<string>();
+  const out: string[] = [];
+  for (const m of text.matchAll(/^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/gim)) {
+    if (!stages.has(m[1]!.toLowerCase())) out.push(m[1]!);
+    if (m[2]) stages.add(m[2].toLowerCase());
+  }
+  return out;
 }
 
 /** Primer número de versión de un texto o rango: ">=3.8,<4" → "3.8"; "v18.17.0" → "18.17.0". */
@@ -111,7 +192,12 @@ export function detectRuntimes(files: ProjectFiles): RuntimeUse[] {
           add("ruby", /^\s*ruby\s+["']([^"']+)["']/m.exec(text)?.[1], path, false);
           break;
         default:
-          if (/\.(cs|fs|vb)proj$/.test(base)) {
+          if (CONTAINER_FILE.test(base)) {
+            for (const image of readImages(text, path)) {
+              const r = imageRuntime(image, path);
+              if (r) out.push(r);
+            }
+          } else if (/\.(cs|fs|vb)proj$/.test(base)) {
             // net8.0, net6.0-android, netcoreapp3.1 (net4x y netstandard son otros productos).
             const tfms = /<TargetFrameworks?>([^<]+)</.exec(text)?.[1] ?? "";
             for (const tfm of tfms.split(";")) {
@@ -131,7 +217,15 @@ export function detectRuntimes(files: ProjectFiles): RuntimeUse[] {
 // ---------- Ciclos de vida ----------
 
 /** Ciclo al que pertenece una versión: el de nombre más largo que sea prefijo por puntos. */
-export function cycleOf(version: string, releases: LifecycleRelease[]): LifecycleRelease | undefined {
+export function cycleOf(
+  version: string,
+  releases: LifecycleRelease[],
+  codename = false,
+): LifecycleRelease | undefined {
+  if (codename) {
+    const c = version.toLowerCase();
+    return releases.find((r) => r.codename?.split(/\s/)[0]?.toLowerCase() === c);
+  }
   const v = version.replace(/^v/i, "");
   let best: LifecycleRelease | undefined;
   for (const r of releases) {
@@ -161,7 +255,7 @@ export interface LifecycleSubject {
  * "info" si solo se declara compatibilidad mínima con una versión sin soporte.
  */
 export function lifecycleAlert(s: LifecycleSubject, now = Date.now()): HealthAlert | null {
-  const cycle = cycleOf(s.version, s.product.releases);
+  const cycle = cycleOf(s.version, s.product.releases, s.runtime?.codename);
   if (!cycle) return null;
   const days = cycle.eolFrom ? daysUntil(cycle.eolFrom, now) : null;
   const ended = cycle.isEol || (days !== null && days < 0);
@@ -180,9 +274,11 @@ export function lifecycleAlert(s: LifecycleSubject, now = Date.now()): HealthAle
   let message: string;
   if (s.runtime) {
     level = !ended ? "warning" : s.runtime.exact ? "high" : "info";
-    message = s.runtime.exact
-      ? `${s.runtime.file} fija ${label}: ${when}${advice}`
-      : `${s.runtime.file} todavía declara compatibilidad con ${label}, ${when}${advice}`;
+    message = s.runtime.image
+      ? `${s.runtime.file} usa la imagen ${s.runtime.image} (${label}): ${when}${advice}`
+      : s.runtime.exact
+        ? `${s.runtime.file} fija ${label}: ${when}${advice}`
+        : `${s.runtime.file} todavía declara compatibilidad con ${label}, ${when}${advice}`;
   } else {
     const dep = s.dependency!;
     level = !ended ? "warning" : dep.direct ? "high" : "warning";
@@ -300,4 +396,34 @@ export function metadataAlerts(dep: Dependency, meta: PackageMetadata): HealthAl
       });
   }
   return out;
+}
+
+// ---------- GitHub Actions sin fijar ----------
+
+/**
+ * Acciones de GitHub fijadas por rama (cambian sin aviso: `warning`) o por etiqueta (se pueden
+ * mover, como en el ataque a tj-actions/changed-files de 2025: `info`). Las de GitHub
+ * (actions/*, github/*) por etiqueta se aceptan. Una alerta por acción y referencia.
+ */
+export function unpinnedActionAlerts(deps: Dependency[]): HealthAlert[] {
+  const out = new Map<string, HealthAlert>();
+  for (const d of deps) {
+    if (d.ecosystem !== "GitHub Actions" || /^[0-9a-f]{40}$/i.test(d.declared)) continue;
+    const branch = !/^v?\d+(\.\d+){0,2}$/.test(d.declared);
+    const owner = d.name.split("/")[0]!.toLowerCase();
+    if (!branch && (owner === "actions" || owner === "github")) continue;
+    const key = `${d.name.toLowerCase()}@${d.declared}`;
+    if (out.has(key)) continue;
+    out.set(key, {
+      kind: "unpinned-action",
+      level: branch ? "warning" : "info",
+      dependency: { name: d.name, ecosystem: d.ecosystem, version: d.resolved, direct: true },
+      message: branch
+        ? `${d.sourceFile} usa ${d.name}@${d.declared}: una rama cambia sin aviso y ejecuta código nuevo en tu CI; fíjala por SHA`
+        : `${d.sourceFile} usa ${d.name}@${d.declared}: una etiqueta se puede mover a otro código; fíjala por SHA (uses: ${d.name}@<sha> # ${d.declared})`,
+      source: "depscan",
+      url: "https://docs.github.com/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-third-party-actions",
+    });
+  }
+  return [...out.values()];
 }

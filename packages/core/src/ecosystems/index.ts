@@ -9,6 +9,7 @@ import {
   pubPlugin,
   rubygemsPlugin,
 } from "./langs.js";
+import { actionsPlugin } from "./actions.js";
 import { mavenPlugin, nugetPlugin } from "./jvm.js";
 import { biocPlugin, cocoapodsPlugin, conanPlugin, hackagePlugin, swiftPlugin } from "./more.js";
 import { npmPlugin } from "./npm.js";
@@ -39,6 +40,7 @@ const PLUGINS: Record<Ecosystem, EcosystemPlugin> = {
   Hackage: hackagePlugin,
   ConanCenter: conanPlugin,
   Bioconductor: biocPlugin,
+  "GitHub Actions": actionsPlugin,
 };
 
 export function ecosystemPlugin(ecosystem: Ecosystem): EcosystemPlugin {

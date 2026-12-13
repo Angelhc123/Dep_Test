@@ -124,6 +124,8 @@ export interface DependencyGraphSource {
 export interface LifecycleRelease {
   /** Nombre del ciclo: "3.2", "18", "1.9.3". */
   name: string;
+  /** Nombre en código ("Bookworm", "Jammy Jellyfish"), si lo tiene. */
+  codename?: string;
   isEol: boolean;
   /** Fecha ISO de fin de soporte (pasada o futura), si se conoce. */
   eolFrom: string | null;

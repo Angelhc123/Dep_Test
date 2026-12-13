@@ -28,7 +28,7 @@ import {
   VulnrichmentClient,
 } from "@depscan/core";
 
-const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R, Julia, Swift, CocoaPods, Haskell y C/C++)
+const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R, Julia, Swift, CocoaPods, Haskell, C/C++, GitHub Actions y Docker)
 
 Uso:
   depscan [carpeta]                 Escanea una carpeta local (por defecto la actual)

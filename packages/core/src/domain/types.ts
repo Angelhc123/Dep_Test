@@ -16,7 +16,8 @@ export type Ecosystem =
   | "CocoaPods"
   | "Hackage"
   | "ConanCenter"
-  | "Bioconductor";
+  | "Bioconductor"
+  | "GitHub Actions";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 

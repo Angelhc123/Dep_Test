@@ -84,7 +84,7 @@ export interface EcosystemPlugin {
    * Fuente que descubre sus vulnerabilidades: OSV (por defecto) u OSS Index, solo para los
    * ecosistemas que OSV no cubre (regla 2 del plan: una sola fuente descubre en cada ecosistema).
    */
-  discovery?: "osv" | "ossindex";
+  discovery?: "osv" | "ossindex" | "osv-package";
   /** Tipo de Package URL (https://github.com/package-url/purl-spec), para SBOM. */
   purlType: string;
   /** Sufijo corto en reportes de texto (vacío para el ecosistema "por defecto"). */

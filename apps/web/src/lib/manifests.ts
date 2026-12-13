@@ -89,9 +89,13 @@ const RUNTIME_FILES = new Set([
   ".tool-versions",
 ]);
 
+const CONTAINER_FILE =
+  /^(Dockerfile|Containerfile)(\..+)?$|\.(Dockerfile|Containerfile)$|^(docker-)?compose(\.[\w-]+)?\.ya?ml$/i;
+
 export function isRuntimeFile(path: string): boolean {
   if (path.split("/").some((seg) => IGNORED.has(seg))) return false;
-  return RUNTIME_FILES.has(path.slice(path.lastIndexOf("/") + 1));
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return RUNTIME_FILES.has(base) || CONTAINER_FILE.test(base);
 }
 
 export function isManifestPath(path: string): boolean {
@@ -99,6 +103,8 @@ export function isManifestPath(path: string): boolean {
   if (parts.some((p) => IGNORED.has(p))) return false;
   const name = parts.at(-1)!.toLowerCase();
   if (MANIFESTS.has(name) || /\.(cs|fs|vb)proj$|\.cabal$/.test(name)) return true;
+  // GitHub Actions: workflows y acciones compuestas.
+  if (/(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i.test(path) || /^action\.ya?ml$/.test(name)) return true;
   return (
     name.endsWith(".txt") && (name.includes("requirements") || parts.slice(0, -1).includes("requirements"))
   );

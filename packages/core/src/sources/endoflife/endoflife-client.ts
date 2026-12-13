@@ -18,6 +18,7 @@ interface ProductResponse {
     label?: string;
     releases?: {
       name?: string;
+      codename?: string | null;
       isEol?: boolean;
       eolFrom?: string | null;
       latest?: { name?: string } | null;
@@ -94,6 +95,7 @@ export class EndOfLifeClient implements LifecycleSource {
             isEol: Boolean(x.isEol),
             eolFrom: x.eolFrom ?? null,
             ...(x.latest?.name ? { latest: x.latest.name } : {}),
+            ...(x.codename ? { codename: x.codename } : {}),
           })),
       };
     });

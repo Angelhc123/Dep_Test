@@ -27,6 +27,8 @@ const SELECTOR: vscode.DocumentSelector = [
     pattern:
       "**/{Package.swift,Package.resolved,Podfile.lock,*.cabal,cabal.project.freeze,stack.yaml.lock,conanfile.txt,conanfile.py,conan.lock}",
   },
+  { scheme: "file", pattern: "**/.github/workflows/*.{yml,yaml}" },
+  { scheme: "file", pattern: "**/action.{yml,yaml}" },
 ];
 
 const ICONO_SEV: Record<string, string> = {
