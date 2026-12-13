@@ -8,7 +8,7 @@ import { buildApp } from "../src/app.js";
 import { Analytics, K_ANONYMITY } from "../src/analytics.js";
 import { loadConfig } from "../src/config.js";
 import { Database } from "../src/db.js";
-import { Telemetry } from "../src/telemetry.js";
+import { Telemetry, toPrometheus } from "../src/telemetry.js";
 
 const MIN = 60_000;
 const T0 = Date.parse("2026-12-13T12:00:00Z");
@@ -122,6 +122,14 @@ describe("Telemetría persistente (Analytics)", () => {
     const list = Object.fromEntries(a.query("1h").sources.list.map((s) => [s.source, s]));
     expect(list.osv).toMatchObject({ calls: 1, errors: 0, hitRate: 100, status: "ok" });
     expect(list.nvd).toMatchObject({ calls: 1, errors: 1, rateLimited: 1, hitRate: 0, status: "caída" });
+
+    // Los mismos contadores, acumulados, en el formato Prometheus.
+    const prom = toPrometheus(
+      tel.snapshot({ cacheEntries: 0, activeSessions: 0, loggedInSessions: 0, users: 0, scansStored: 0 }),
+    );
+    expect(prom).toContain('depscan_source_calls_total{source="osv"} 1');
+    expect(prom).toContain('depscan_source_rate_limited_total{source="nvd"} 1');
+    expect(prom).toContain('depscan_source_cache_hits_total{source="osv"} 1');
     db.close();
   });
 

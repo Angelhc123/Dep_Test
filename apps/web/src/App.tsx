@@ -63,6 +63,7 @@ export function App() {
           <UserMenu />
         </div>
       </header>
+      <ConsentBanner />
       <main className="mx-auto max-w-6xl px-4 py-8">
         {route.page === "new" && <NewScan />}
         {route.page === "scan" && <ScanResult id={route.id} />}
@@ -89,7 +90,6 @@ export function App() {
           Privacidad
         </a>
       </footer>
-      <ConsentBanner />
     </div>
   );
 }

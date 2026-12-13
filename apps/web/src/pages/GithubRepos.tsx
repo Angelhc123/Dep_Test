@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Card, ErrorBox, Spinner } from "../components/ui";
 import { api, type GithubRepo } from "../lib/api";
 import { startLogin, useMe } from "../lib/auth";
@@ -53,6 +53,8 @@ function RepoRow({ repo }: { repo: GithubRepo }) {
 
 /** Lista los repositorios de la cuenta de GitHub conectada para escanearlos con un clic. */
 export function GithubRepos() {
+  // Evento de uso (se descarta en el servidor si el usuario no dio su consentimiento).
+  useEffect(() => void api.track("github_repos"), []);
   const me = useMe();
   const [q, setQ] = useState("");
   const qc = useQueryClient();

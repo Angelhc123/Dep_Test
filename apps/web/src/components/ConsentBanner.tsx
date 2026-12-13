@@ -4,6 +4,8 @@ import { useConsent, useMe, useSetConsent } from "../lib/auth";
  * Aviso de consentimiento para las estadísticas de uso. Solo aparece a usuarios con
  * sesión que aún no respondieron (o cuando cambió la versión de la política).
  * Las métricas técnicas agregadas no requieren consentimiento: no identifican a nadie.
+ * Va en el flujo de la página, bajo la cabecera, para no tapar nunca el contenido
+ * (en móvil, un aviso fijo abajo cubría el botón "Escanear").
  */
 export function ConsentBanner() {
   const me = useMe();
@@ -15,9 +17,9 @@ export function ConsentBanner() {
 
   return (
     <div
-      role="dialog"
+      role="region"
       aria-label="Consentimiento de estadísticas de uso"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200 bg-white p-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+      className="border-b border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 text-sm">
         <p className="flex-1">

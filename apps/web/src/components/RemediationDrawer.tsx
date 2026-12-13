@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import type { Finding, Remediation } from "@depscan/core";
 import { vulnUrl } from "../lib/format";
 import { SeverityBadge } from "./ui";
@@ -42,6 +43,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** Panel lateral con todo lo necesario para resolver (o mitigar) un hallazgo. */
 export function RemediationDrawer({ finding, onClose }: { finding: Finding; onClose: () => void }) {
+  // Evento de uso (se descarta en el servidor si el usuario no dio su consentimiento).
+  useEffect(() => void api.track("open_remediation"), []);
   const d = finding.dependency;
   const r = finding.remediation;
   const [showAll, setShowAll] = useState(false);

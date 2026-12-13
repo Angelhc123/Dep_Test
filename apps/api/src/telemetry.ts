@@ -131,6 +131,8 @@ export interface MetricsSnapshot {
     durationMs: { p50: number; p95: number };
   };
   cache: { hits: number; misses: number; writes: number; hitRate: number; entries: number };
+  /** Llamadas a cada fuente externa desde el arranque. */
+  sources: ({ source: string } & SourceMinute)[];
   sessions: { active: number; loggedIn: number; users: number };
   history: { scansStored: number };
   /** Serie por minuto de la última hora (para gráficos de tendencia). */
@@ -158,6 +160,8 @@ export class Telemetry {
   private cacheStats = { hits: 0, misses: 0, writes: 0 };
   private readonly buckets: Bucket[] = [];
   private readonly sourceMinutes = new Map<number, Map<string, SourceMinute>>();
+  /** Acumulado por fuente desde el arranque (contadores de Prometheus). */
+  private readonly sourceTotals = new Map<string, SourceMinute>();
 
   constructor(
     private readonly version: string,
@@ -251,14 +255,17 @@ export class Telemetry {
     this.scans.failed++;
   }
 
-  /** Estadística de la fuente en el minuto actual. */
-  private source(name: string): SourceMinute {
+  /** Actualiza la estadística de la fuente en el minuto actual y en el acumulado. */
+  private source(name: string, update: (s: SourceMinute) => void): void {
     const minute = this.bucket().minute;
     let m = this.sourceMinutes.get(minute);
     if (!m) this.sourceMinutes.set(minute, (m = new Map()));
     let s = m.get(name);
     if (!s) m.set(name, (s = emptySource()));
-    return s;
+    let total = this.sourceTotals.get(name);
+    if (!total) this.sourceTotals.set(name, (total = emptySource()));
+    update(s);
+    update(total);
   }
 
   /** Envuelve la caché para contar aciertos, fallos y escrituras (en total y por fuente). */
@@ -266,15 +273,14 @@ export class Telemetry {
     return {
       get: async (key) => {
         const v = await cache.get(key);
-        const src = this.source(sourceOfKey(key));
         if (v === undefined) {
           this.cacheStats.misses++;
           this.bucket().cacheMisses++;
-          src.cacheMisses++;
+          this.source(sourceOfKey(key), (s) => s.cacheMisses++);
         } else {
           this.cacheStats.hits++;
           this.bucket().cacheHits++;
-          src.cacheHits++;
+          this.source(sourceOfKey(key), (s) => s.cacheHits++);
         }
         return v;
       },
@@ -291,16 +297,19 @@ export class Telemetry {
     try {
       return await call();
     } catch (e) {
-      const s = this.source(source);
-      s.errors++;
-      if ((e as { status?: number }).status === 429) s.rateLimited++;
+      const limited = (e as { status?: number }).status === 429;
+      this.source(source, (s) => {
+        s.errors++;
+        if (limited) s.rateLimited++;
+      });
       throw e;
     } finally {
       const ms = this.now() - start;
-      const s = this.source(source);
-      s.calls++;
-      s.totalMs += ms;
-      s.maxMs = Math.max(s.maxMs, ms);
+      this.source(source, (s) => {
+        s.calls++;
+        s.totalMs += ms;
+        s.maxMs = Math.max(s.maxMs, ms);
+      });
     }
   }
 
@@ -392,6 +401,7 @@ export class Telemetry {
         hitRate: lookups ? round((100 * this.cacheStats.hits) / lookups) : 0,
         entries: storage.cacheEntries,
       },
+      sources: [...this.sourceTotals.entries()].map(([source, t]) => ({ source, ...t })),
       sessions: {
         active: storage.activeSessions,
         loggedIn: storage.loggedInSessions,
@@ -447,6 +457,44 @@ export function toPrometheus(m: MetricsSnapshot): string {
   metric("depscan_cache_hits_total", "counter", "Aciertos de caché", [["", m.cache.hits]]);
   metric("depscan_cache_misses_total", "counter", "Fallos de caché", [["", m.cache.misses]]);
   metric("depscan_cache_entries", "gauge", "Entradas vigentes en la caché SQLite", [["", m.cache.entries]]);
+  const bySource = (pick: (s: MetricsSnapshot["sources"][number]) => number): [string, number][] =>
+    m.sources.map((s) => [`{source="${esc(s.source)}"}`, pick(s)]);
+  metric(
+    "depscan_source_calls_total",
+    "counter",
+    "Llamadas a cada fuente externa",
+    bySource((s) => s.calls),
+  );
+  metric(
+    "depscan_source_errors_total",
+    "counter",
+    "Llamadas fallidas por fuente",
+    bySource((s) => s.errors),
+  );
+  metric(
+    "depscan_source_rate_limited_total",
+    "counter",
+    "Respuestas 429 (límite de uso) por fuente",
+    bySource((s) => s.rateLimited),
+  );
+  metric(
+    "depscan_source_latency_ms_sum",
+    "counter",
+    "Suma de latencias por fuente (dividir entre calls para la media)",
+    bySource((s) => Math.round(s.totalMs)),
+  );
+  metric(
+    "depscan_source_cache_hits_total",
+    "counter",
+    "Aciertos de caché por fuente",
+    bySource((s) => s.cacheHits),
+  );
+  metric(
+    "depscan_source_cache_misses_total",
+    "counter",
+    "Fallos de caché por fuente",
+    bySource((s) => s.cacheMisses),
+  );
   metric("depscan_sessions_active", "gauge", "Sesiones vigentes", [["", m.sessions.active]]);
   metric("depscan_history_scans_stored", "gauge", "Escaneos guardados en el historial", [
     ["", m.history.scansStored],

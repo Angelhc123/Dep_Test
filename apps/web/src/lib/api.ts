@@ -58,7 +58,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: "same-origin",
     ...init,
-    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
+    headers: {
+      "X-Depscan-Client": "web",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
   });
   if (res.status === 204) return undefined as T;
   const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -68,8 +72,123 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 const enc = encodeURIComponent;
 
+export type RangeKey = "1h" | "24h" | "7d" | "30d" | "1y";
+type Hist = { label: string; n: number }[];
+type TimeRow = Record<string, number | null> & { t: number };
+
+/** Analítica persistente por rango (apps/api/src/analytics.ts, Analytics.query). */
+export interface Analytics {
+  range: RangeKey;
+  from: number;
+  to: number;
+  stepMs: number;
+  kAnonymity: number;
+  http: {
+    series: {
+      t: number;
+      requests: number;
+      errors4xx: number;
+      errors5xx: number;
+      p50: number | null;
+      p95: number | null;
+      p99: number | null;
+      rssMb: number | null;
+      cpuPct: number | null;
+      cacheHitRate: number | null;
+    }[];
+    byRoute: { route: string; count: number }[];
+    byStatus: Record<string, number>;
+    heatmap: number[][];
+    requestsToday: number;
+    requestsPerMinute: number;
+    p99: number;
+    errorRate5xx: number;
+    slowestRoute: string | null;
+    responses429: number;
+  };
+  scans: {
+    byOrigin: { keys: string[]; series: TimeRow[] };
+    durationHistogram: Hist;
+    stages: { stage: string; avgMs: number }[];
+    byEcosystem: { ecosystem: string; deps: number }[];
+    sizeHistogram: Hist;
+    total: number;
+    today: number;
+    week: number;
+    month: number;
+    failedPct: number;
+    avgDurationMs: number;
+    p95DurationMs: number;
+    topEcosystem: string | null;
+    avgDependencies: number;
+  };
+  vulns: {
+    severitySeries: TimeRow[];
+    flagsSeries: { t: number; kev: number; malware: number; exploits: number }[];
+    topPackages: { key: string; projects: number }[];
+    topVulns: { key: string; projects: number }[];
+    cvssHistogram: Hist;
+    epssScatter: { cvss: number; epss: number; kev: boolean }[];
+    ageHistogram: Hist;
+    unique: number;
+    critical: number;
+    high: number;
+    kev: number;
+    malware: number;
+    withExploit: number;
+    avgEpss: number | null;
+    avgCvss: number | null;
+    mostFrequentVuln: string | null;
+    mostVulnerablePackage: string | null;
+  };
+  remediation: {
+    fix: Record<string, number>;
+    bumps: { major: number; minor: number };
+    beforeAfter: { improved: number; same: number; worse: number; redToGreen: number };
+    withSafeVersionPct: number;
+    noFixPct: number;
+    majorPct: number;
+    quickFixes: number;
+  };
+  health: { alertsByKind: Record<string, number>; eol: { product: string; n: number }[] };
+  sources: {
+    names: string[];
+    list: {
+      source: string;
+      calls: number;
+      errors: number;
+      rateLimited: number;
+      avgMs: number | null;
+      hitRate: number | null;
+      lastCall: number | null;
+      status: string;
+    }[];
+    latency: TimeRow[];
+    errors: TimeRow[];
+    hitRate: TimeRow[];
+    savedRequests: number;
+  };
+  users: {
+    active: { t: number; users: number }[];
+    cohorts: { week: string; size: number; retention: number[] | null }[];
+    features: { event: string; n: number }[];
+    githubLinkedPct: number;
+    active24h: number;
+    active7d: number;
+    newThisWeek: number;
+  };
+  cache: { bytes: number; bySource: { source: string; entries: number }[] };
+  infra: {
+    commit: string | null;
+    dbBytes: number;
+    dbTables: string[];
+    dbGrowth: Record<string, string | number>[];
+  };
+}
+
 /** Telemetría del servidor (GET /api/metrics). Ver apps/api/src/telemetry.ts. */
 export interface Metrics {
+  analytics: Analytics;
   version: string;
   startedAt: string;
   uptimeSeconds: number;
@@ -110,7 +229,10 @@ export interface ConsentState {
 
 export const api = {
   health: () => request<Health>("/api/health"),
-  metrics: () => request<Metrics>("/api/metrics"),
+  metrics: (range: RangeKey = "24h") => request<Metrics>(`/api/metrics?range=${range}`),
+  /** Evento de uso (el servidor lo descarta si no hay consentimiento). Nunca falla. */
+  track: (event: string) =>
+    request<void>("/api/events", { method: "POST", body: JSON.stringify({ event }) }).catch(() => undefined),
   me: () => request<Me>("/api/auth/me"),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   disconnectGithub: () => request<void>("/api/auth/github", { method: "DELETE" }),

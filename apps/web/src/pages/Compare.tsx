@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { Finding } from "@depscan/core";
 import { Card, ErrorBox, RiskBadge, SeverityBadge, Spinner } from "../components/ui";
 import { api, type SavedScan } from "../lib/api";
@@ -54,6 +55,8 @@ function RowList({ title, rows, tone }: { title: string; rows: Row[]; tone: stri
 
 /** Compara dos escaneos: fallas nuevas, corregidas y persistentes (p. ej. antes/después de actualizar). */
 export function Compare({ a, b }: { a: string; b: string }) {
+  // Evento de uso (se descarta en el servidor si el usuario no dio su consentimiento).
+  useEffect(() => void api.track("compare"), []);
   const qa = useQuery({ queryKey: ["scan", a], queryFn: () => api.getScan(a), enabled: Boolean(a) });
   const qb = useQuery({ queryKey: ["scan", b], queryFn: () => api.getScan(b), enabled: Boolean(b) });
   if (qa.error || qb.error) return <ErrorBox error={qa.error ?? qb.error} />;

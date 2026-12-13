@@ -14,6 +14,8 @@ const SOURCE_LABEL: Record<Vulnerability["severitySource"], string> = {
 
 /** Panel lateral con el detalle completo de una vulnerabilidad (desde OSV, con caché en el servidor). */
 export function VulnDrawer({ vuln, onClose }: { vuln: Vulnerability; onClose: () => void }) {
+  // Evento de uso (se descarta en el servidor si el usuario no dio su consentimiento).
+  useEffect(() => void api.track("open_vulnerability"), []);
   const osvId = vuln.aliases.find((a) => !a.startsWith("CVE-")) ?? vuln.id;
   const detail = useQuery({ queryKey: ["vuln", osvId], queryFn: () => api.getVuln(osvId) });
 

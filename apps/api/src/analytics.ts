@@ -641,6 +641,20 @@ export class Analytics {
     });
     const pages = this.db.prepare("PRAGMA page_count").get() as { page_count: number };
     const size = this.db.prepare("PRAGMA page_size").get() as { page_size: number };
+    const cacheRows = this.db
+      .prepare(
+        `SELECT substr(key, 1, instr(key, ':') - 1) AS src, COUNT(*) AS n, SUM(LENGTH(value)) AS bytes
+         FROM cache WHERE expires_at > ? GROUP BY src ORDER BY n DESC`,
+      )
+      .all(now) as Row[];
+    const usersTotal = (this.db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n;
+    const githubUsers = (
+      this.db
+        .prepare("SELECT COUNT(DISTINCT user_id) AS n FROM identities WHERE provider = 'github'")
+        .get() as {
+        n: number;
+      }
+    ).n;
 
     const lastHour = metricRows.filter((r) => num(r.t) >= now - HOUR);
     const today = metricRows.filter((r) => num(r.t) >= now - DAY);
@@ -747,11 +761,17 @@ export class Analytics {
         features: Object.entries(features)
           .map(([event, n]) => ({ event, n }))
           .sort((a, b) => b.n - a.n),
+        githubLinkedPct: usersTotal ? round((100 * githubUsers) / usersTotal) : 0,
         active24h: actorsSince(now - DAY),
         active7d: actorsSince(now - 7 * DAY),
         newThisWeek: [...firstWeek.values()].filter((w) => w === week(now)).length,
       },
+      cache: {
+        bytes: cacheRows.reduce((a, r) => a + num(r.bytes), 0),
+        bySource: cacheRows.map((r) => ({ source: String(r.src) || "otra", entries: num(r.n) })),
+      },
       infra: {
+        commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
         dbBytes: pages.page_count * size.page_size,
         dbTables,
         dbGrowth,
