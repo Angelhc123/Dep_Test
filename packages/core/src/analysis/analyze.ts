@@ -70,6 +70,12 @@ export function normalizeVulnerability(osv: OsvVulnerability, dep: Dependency): 
       references: (osv.references ?? []).map((r) => r.url).slice(0, 15),
       published: osv.published,
       ...(osv.database_specific?.cwe_ids?.length ? { cwes: osv.database_specific.cwe_ids } : {}),
+      provenance: {
+        exists: "osv",
+        fixed: "osv",
+        ...(severitySource !== "none" ? { cvss: "osv" } : {}),
+        ...(osv.database_specific?.cwe_ids?.length ? { cwe: "osv" } : {}),
+      },
     },
     affected,
   };
@@ -141,6 +147,7 @@ export function applyNvd(v: Vulnerability, info: CveInfo | null | undefined): Vu
     cvssVector: info.cvssVector ?? v.cvssVector,
     severity: severityFromScore(info.cvss),
     severitySource: "nvd",
+    provenance: { ...v.provenance, cvss: "nvd" },
     details: v.details ?? info.description,
   };
 }

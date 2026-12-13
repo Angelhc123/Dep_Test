@@ -7,7 +7,8 @@ interface Filters {
   text: string;
   severity: Severity | "all";
   kind: "all" | "direct" | "transitive";
-  ecosystem: "all" | "npm" | "PyPI";
+  /** "all" o el ecosistema de OSV (npm, PyPI…). */
+  ecosystem: string;
   hideDev: boolean;
 }
 
@@ -76,6 +77,11 @@ export function FindingsTable({
       return true;
     });
   }, [findings, f]);
+  // Las opciones salen de los hallazgos: no hay que tocar la web al agregar un ecosistema.
+  const ecosystems = useMemo(
+    () => [...new Set(findings.map((x) => x.dependency.ecosystem))].sort((a, b) => a.localeCompare(b)),
+    [findings],
+  );
 
   return (
     <div>
@@ -111,11 +117,14 @@ export function FindingsTable({
         <select
           className={select}
           value={f.ecosystem}
-          onChange={(e) => setF({ ...f, ecosystem: e.target.value as Filters["ecosystem"] })}
+          onChange={(e) => setF({ ...f, ecosystem: e.target.value })}
         >
-          <option value="all">npm y PyPI</option>
-          <option value="npm">npm</option>
-          <option value="PyPI">PyPI</option>
+          <option value="all">Todos los ecosistemas</option>
+          {ecosystems.map((eco) => (
+            <option key={eco} value={eco}>
+              {eco}
+            </option>
+          ))}
         </select>
         <label className="flex items-center gap-1.5 text-sm">
           <input

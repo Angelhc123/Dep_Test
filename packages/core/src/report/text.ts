@@ -1,4 +1,5 @@
 import type { ScanReport, Severity } from "../domain/types.js";
+import { ecosystemPlugin } from "../ecosystems/index.js";
 
 const COLORS = {
   red: "\x1b[31m",
@@ -56,7 +57,7 @@ export function renderText(r: ScanReport, color = true): string {
       lines.push(
         [
           c(SEV_COLOR[f.maxSeverity], pad(f.maxSeverity, 10)),
-          pad(`${d.name}${d.ecosystem === "PyPI" ? " (py)" : ""}`, 32),
+          pad(`${d.name}${ecosystemPlugin(d.ecosystem).shortTag}`, 32),
           pad(d.resolved ?? "?", 14),
           pad(d.direct ? "directa" : "transitiva", 11),
           pad(fix, 18),

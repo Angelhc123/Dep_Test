@@ -50,7 +50,15 @@ export interface Vulnerability {
   published?: string;
   /** Tipos de falla (CWE-79, CWE-1321…). */
   cwes?: string[];
+  /** De qué fuente salió cada dato (trazabilidad; ver docs/PLAN_AMPLIACION.md §5). */
+  provenance?: Provenance;
 }
+
+/** Dato del hallazgo → fuente que lo aportó ("osv", "nvd", "cisa-kev"…). */
+export type Provenance = Partial<Record<"exists" | "cvss" | "cwe" | "fixed", string>>;
+
+/** Estado de una fuente de datos durante el escaneo. */
+export type SourceStatus = "ok" | "disabled" | "unavailable" | "partial";
 
 export interface Finding {
   dependency: Dependency;
@@ -140,7 +148,14 @@ export interface ScanReport {
   dependencies: Dependency[];
   warnings: string[];
   durationMs: number;
+  /** Versión del formato del reporte (los guardados antes de la v2 no lo tienen). */
+  reportVersion?: number;
+  /** Estado de cada fuente de datos consultada (osv, nvd, registry…). */
+  sourcesStatus?: Record<string, SourceStatus>;
 }
+
+/** Versión actual del formato de ScanReport. */
+export const REPORT_VERSION = 2;
 
 export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low", "unknown"];
 

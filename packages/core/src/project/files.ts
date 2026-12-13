@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ProjectFiles } from "../domain/types.js";
+import { ecosystemPlugins } from "../ecosystems/index.js";
 
 const IGNORED_DIRS = new Set([
   "node_modules",
@@ -17,29 +18,20 @@ const IGNORED_DIRS = new Set([
   "bower_components",
 ]);
 
-export const NPM_FILES = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json"]);
+export { NPM_FILES } from "../ecosystems/npm.js";
+export { isRequirementsFile } from "../ecosystems/pypi.js";
 
 /** Tamaño máximo por archivo (los lockfiles grandes rondan 1-5 MB). */
 export const MAX_FILE_BYTES = 15 * 1024 * 1024;
-
-function basename(p: string): string {
-  return p.slice(p.lastIndexOf("/") + 1);
-}
 
 export function isIgnoredPath(path: string): boolean {
   return path.split("/").some((seg) => IGNORED_DIRS.has(seg));
 }
 
-/** requirements.txt, requirements-dev.txt, requirements/base.txt, dev-requirements.txt… */
-export function isRequirementsFile(path: string): boolean {
-  const name = basename(path).toLowerCase();
-  if (!name.endsWith(".txt")) return false;
-  return name.includes("requirements") || path.toLowerCase().split("/").slice(0, -1).includes("requirements");
-}
-
+/** ¿Es un manifiesto o lockfile de algún ecosistema soportado? */
 export function isManifestPath(path: string): boolean {
   if (isIgnoredPath(path)) return false;
-  return NPM_FILES.has(basename(path)) || isRequirementsFile(path);
+  return ecosystemPlugins().some((p) => p.isManifest(path));
 }
 
 /** Lee del disco los manifiestos de un proyecto (recursivo, ignorando node_modules, venv, etc.). */

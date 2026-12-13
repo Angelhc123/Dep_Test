@@ -1,5 +1,7 @@
 export * from "./domain/types.js";
 export * from "./versions/index.js";
+export { ecosystemPlugin, ecosystemPlugins, pluginByOsvName } from "./ecosystems/index.js";
+export type * from "./ecosystems/types.js";
 export { parsePackageJson, nonRegistrySpec } from "./parsers/npm/package-json.js";
 export { parseLockfile } from "./parsers/npm/lockfile.js";
 export { parseRequirements, normalizePyName } from "./parsers/pypi/requirements.js";

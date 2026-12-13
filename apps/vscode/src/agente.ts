@@ -7,7 +7,7 @@
 //   "tool calling": el modelo decide qué skill usar, el agente la ejecuta y le
 //   devuelve el resultado hasta tener la respuesta final.
 import * as vscode from "vscode";
-import type { OsvVulnerability, Severity } from "@depscan/core";
+import { ecosystemPlugin, type OsvVulnerability, type Severity } from "@depscan/core";
 import { corregible, superaSeveridad } from "./manifiestos.js";
 import type { Controlador, HallazgoUbicado } from "./controlador.js";
 
@@ -127,7 +127,7 @@ export function registrarSkills(ctl: Controlador): vscode.Disposable[] {
         const ok = await ctl.corregir(h);
         return texto(
           ok
-            ? `Actualizado ${h.finding.dependency.name} a ${h.finding.remediation!.recommended} en ${vscode.workspace.asRelativePath(h.uri)}. Falta ejecutar ${h.finding.dependency.ecosystem === "npm" ? "npm install" : "pip install -r requirements.txt"}.`
+            ? `Actualizado ${h.finding.dependency.name} a ${h.finding.remediation!.recommended} en ${vscode.workspace.asRelativePath(h.uri)}. Falta ejecutar ${ecosystemPlugin(h.finding.dependency.ecosystem).installCommand}.`
             : `No se pudo editar ${vscode.workspace.asRelativePath(h.uri)}.`,
         );
       },

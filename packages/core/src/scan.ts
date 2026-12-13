@@ -7,7 +7,15 @@ import {
   summarize,
 } from "./analysis/analyze.js";
 import { buildRemediation } from "./analysis/remediation.js";
-import type { Dependency, Finding, ProjectFiles, ScanReport, ScanTarget } from "./domain/types.js";
+import {
+  REPORT_VERSION,
+  type Dependency,
+  type Finding,
+  type ProjectFiles,
+  type ScanReport,
+  type ScanTarget,
+  type SourceStatus,
+} from "./domain/types.js";
 import { resolveProject } from "./resolver/resolve.js";
 import { mapLimit } from "./sources/http.js";
 import type {
@@ -61,6 +69,11 @@ export async function scanProject(
     includeDev: opts.includeDev,
   });
   const warnings = [...resolved.warnings];
+  const sourcesStatus: Record<string, SourceStatus> = {
+    osv: "ok",
+    nvd: opts.enrichNvd && sources.nvd ? "ok" : "disabled",
+    registry: sources.registry ? "ok" : "disabled",
+  };
   const deps = resolved.dependencies;
 
   // 1 consulta por name@version único, aunque aparezca en varios manifiestos.
@@ -116,6 +129,7 @@ export async function scanProject(
         failed++;
       }
     });
+    if (failed) sourcesStatus.nvd = failed === cves.length ? "unavailable" : "partial";
     if (failed)
       warnings.push(`NVD: no se pudieron consultar ${failed} CVE (límite de uso o servicio no disponible)`);
     for (const items of perDep.values()) {
@@ -165,5 +179,7 @@ export async function scanProject(
     dependencies: deps,
     warnings,
     durationMs: Date.now() - started,
+    reportVersion: REPORT_VERSION,
+    sourcesStatus,
   };
 }

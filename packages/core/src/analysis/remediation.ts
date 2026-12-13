@@ -1,14 +1,7 @@
-import type { Ecosystem, Finding, Mitigation, Remediation, UpgradeOption } from "../domain/types.js";
+import type { Finding, Mitigation, Remediation, UpgradeOption } from "../domain/types.js";
 import type { OsvAffected, OsvVulnerability } from "../sources/ports.js";
-import {
-  compareVersions,
-  isValidVersion,
-  majorOf,
-  parsePep440,
-  parseSemver,
-  satisfies,
-} from "../versions/index.js";
-import { isPrerelease } from "../versions/pep440.js";
+import { ecosystemPlugin } from "../ecosystems/index.js";
+import { compareVersions, isStableVersion, isValidVersion, majorOf } from "../versions/index.js";
 import { affectedFor, isAffected } from "./affected.js";
 import { cweGuidance, extractWorkaround } from "./cwe-guidance.js";
 
@@ -24,11 +17,7 @@ export interface RemediationInput {
 
 const MAX_SAFE_LISTED = 40;
 
-function isStable(eco: Ecosystem, v: string): boolean {
-  if (eco === "npm") return (parseSemver(v)?.prerelease.length ?? 1) === 0;
-  const p = parsePep440(v);
-  return p !== null && !isPrerelease(p);
-}
+const isStable = isStableVersion;
 
 function fixUrls(v: OsvVulnerability): string[] {
   const refs = v.references ?? [];
@@ -150,62 +139,18 @@ export function buildRemediation({
   if (dep.dev) notes.push("Dependencia solo de desarrollo: no llega a producción, la prioridad es menor.");
   if (finding.unfixed.length) notes.push(`Sin corrección publicada: ${finding.unfixed.join(", ")}.`);
   if (patches.length) {
-    notes.push(
-      eco === "npm"
-        ? "Si no puedes actualizar, puedes portar el commit de corrección con patch-package (npx patch-package <paquete>) como medida temporal."
-        : "Si no puedes actualizar, puedes aplicar el commit de corrección en un fork o paquete propio como medida temporal.",
-    );
+    notes.push(ecosystemPlugin(eco).patchNote);
   }
 
-  // Pasos concretos.
-  const commands: Remediation["commands"] = [];
+  // Pasos concretos: los define el plugin del ecosistema.
+  let commands: Remediation["commands"] = [];
   let snippet: Remediation["snippet"];
   let fixableByLockfileUpdate: boolean | undefined;
   if (recommended) {
-    if (eco === "npm") {
-      if (dep.direct) {
-        commands.push({
-          label: "Actualizar la dependencia directa",
-          command: `npm install ${dep.dev ? "-D " : ""}${dep.name}@${recommended}`,
-        });
-      } else {
-        const parent = dep.requiredBy;
-        fixableByLockfileUpdate = parent ? newer.some((v) => satisfies("npm", v, parent.range)) : undefined;
-        if (fixableByLockfileUpdate && parent) {
-          commands.push({
-            label: `${parent.name} acepta "${parent.range}": basta con actualizar el lockfile`,
-            command: `npm update ${dep.name}`,
-          });
-        } else {
-          const root = dep.path[0];
-          if (root) {
-            commands.push({
-              label: `O actualiza la dependencia directa que la trae (${root}) a una versión que use ${dep.name} ≥ ${recommended}`,
-              command: `npm install ${root}@latest`,
-            });
-          }
-          snippet = {
-            file: "package.json",
-            language: "json",
-            content: JSON.stringify({ overrides: { [dep.name]: recommended } }, null, 2),
-            note: `Fuerza la versión de la transitiva. ${parent ? `${parent.name} pide "${parent.range}"; ` : ""}verifica que siga funcionando y luego ejecuta npm install.`,
-          };
-          commands.unshift({
-            label: "Forzar la versión con overrides (ver fragmento) y reinstalar",
-            command: "npm install",
-          });
-        }
-      }
-      commands.push({ label: "Verificar", command: "npm ls " + dep.name });
-    } else {
-      commands.push({ label: "Actualizar el paquete", command: `pip install "${dep.name}==${recommended}"` });
-      snippet = {
-        file: dep.sourceFile,
-        language: "text",
-        content: `${dep.name}==${recommended}`,
-        note: `Reemplaza la línea de ${dep.name} (actualmente "${dep.declared || dep.resolved}").`,
-      };
-    }
+    const plan = ecosystemPlugin(eco).remediation({ dep, recommended, newer });
+    commands = plan.commands;
+    snippet = plan.snippet;
+    fixableByLockfileUpdate = plan.fixableByLockfileUpdate;
   }
 
   return {

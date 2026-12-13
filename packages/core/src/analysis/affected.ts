@@ -1,12 +1,14 @@
 import type { Ecosystem } from "../domain/types.js";
+import { ecosystemPlugin } from "../ecosystems/index.js";
 import type { OsvAffected, OsvVulnerability } from "../sources/ports.js";
 import { compareVersions, isValidVersion } from "../versions/index.js";
 
 /** Entradas "affected" de una vulnerabilidad que corresponden a este paquete. */
 export function affectedFor(vuln: OsvVulnerability, ecosystem: Ecosystem, name: string): OsvAffected[] {
-  const norm = (n: string) => (ecosystem === "PyPI" ? n.toLowerCase().replace(/[-_.]+/g, "-") : n);
+  const plugin = ecosystemPlugin(ecosystem);
+  const norm = plugin.normalizeName;
   return (vuln.affected ?? []).filter(
-    (a) => a.package && a.package.ecosystem === ecosystem && norm(a.package.name) === norm(name),
+    (a) => a.package && a.package.ecosystem === plugin.osvName && norm(a.package.name) === norm(name),
   );
 }
 
