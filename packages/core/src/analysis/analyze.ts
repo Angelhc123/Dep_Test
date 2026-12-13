@@ -241,7 +241,11 @@ export function buildFinding(
         (b.cvss ?? 0) - (a.cvss ?? 0),
     );
   const priority = worstPriority(vulns.map((v) => v.priority));
-  const maxSeverity = vulns[0]?.severity ?? "unknown";
+  // La lista va por prioridad: la primera no tiene por qué ser la más grave.
+  const maxSeverity = vulns.reduce<Severity>(
+    (max, v) => (severityRank(v.severity) > severityRank(max) ? v.severity : max),
+    "unknown",
+  );
   const { version, unfixed } = dep.resolved
     ? minSafeVersion(dep.resolved, items, dep.ecosystem)
     : { version: null, unfixed: [] };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyNvd, applyVulnrichment } from "../src/analysis/analyze.js";
+import { applyNvd, applyVulnrichment, buildFinding } from "../src/analysis/analyze.js";
 import { priorityOf, riskOfPriority } from "../src/analysis/priority.js";
 import type { ScanReport, Vulnerability } from "../src/domain/types.js";
 import { scanProject, type ScanSources } from "../src/scan.js";
@@ -340,5 +340,34 @@ describe("Exploits públicos", () => {
   it("si fallan las dos, lanza el error (el escaneo la marca como no disponible)", async () => {
     const x = new ExploitsClient({ fetchImpl: vi.fn().mockResolvedValue(new Response("", { status: 400 })) });
     await expect(x.find(["CVE-1"])).rejects.toThrow("Metasploit ni Exploit-DB");
+  });
+});
+
+describe("Severidad máxima con orden por prioridad", () => {
+  it("una falla en KEV (alta) va primero, pero la severidad máxima sigue siendo la crítica", () => {
+    const dep = {
+      name: "x",
+      ecosystem: "npm" as const,
+      declared: "",
+      resolved: "1.0.0",
+      resolution: "lockfile" as const,
+      direct: true,
+      dev: false,
+      path: ["x"],
+      sourceFile: "package-lock.json",
+    };
+    const kevHigh = {
+      ...base,
+      id: "CVE-2024-0001",
+      severity: "high" as const,
+      kev: { dateAdded: "2024-01-01", ransomware: false },
+    };
+    const critical = { ...base, id: "CVE-2024-0002", severity: "critical" as const };
+    const f = buildFinding(dep, [
+      { vuln: critical, affected: [] },
+      { vuln: kevHigh, affected: [] },
+    ]);
+    expect(f.vulnerabilities[0]!.id).toBe("CVE-2024-0001");
+    expect(f.maxSeverity).toBe("critical");
   });
 });
