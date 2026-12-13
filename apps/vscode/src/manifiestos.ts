@@ -12,7 +12,9 @@ export interface Ubicacion {
 const ORDEN: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 
 export const esManifiesto = (archivo: string): boolean =>
-  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|requirements[^\\/]*\.txt)$/i.test(archivo);
+  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|requirements[^\\/]*\.txt|pyproject\.toml|pipfile|pipfile\.lock|poetry\.lock|uv\.lock|pdm\.lock)$/i.test(
+    archivo,
+  );
 
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -45,6 +47,31 @@ export function ubicarDependencia(archivo: string, texto: string, nombre: string
   if (base === "package-lock.json" || base === "npm-shrinkwrap.json") {
     const m = new RegExp(`"(?:[^"]*/)?node_modules/${escapar(nombre)}"`).exec(texto);
     return m ? aUbicacion(texto, m.index, m[0].length) : null;
+  }
+  if (base === "yarn.lock" || base === "pnpm-lock.yaml" || base === "bun.lock") {
+    // Entrada del paquete: `lodash@^4`, `"lodash@npm:^4"`, `  /lodash@4.17.15:` o `"lodash": [`.
+    const re = new RegExp(`^\\s*"?/?${escapar(nombre)}("|@)`);
+    const lineas = texto.split("\n");
+    for (let i = 0; i < lineas.length; i++) {
+      const linea = lineas[i]!;
+      if (re.test(linea))
+        return { line: i, start: linea.length - linea.trimStart().length, end: linea.trimEnd().length };
+    }
+    return null;
+  }
+  if (["pyproject.toml", "pipfile", "poetry.lock", "uv.lock", "pdm.lock", "pipfile.lock"].includes(base)) {
+    // `django = "^4.2"`, `"django>=4.2",`, `name = "django"` o `"django": {`.
+    const objetivo = normalizePyName(nombre);
+    const lineas = texto.split("\n");
+    for (let i = 0; i < lineas.length; i++) {
+      const linea = lineas[i]!;
+      const m = /^\s*(?:name\s*=\s*)?["']?([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(linea);
+      if (m && normalizePyName(m[1]!) === objetivo) {
+        const start = linea.indexOf(m[1]!);
+        return { line: i, start, end: linea.trimEnd().length };
+      }
+    }
+    return null;
   }
   if (/^requirements.*\.txt$/.test(base)) {
     const objetivo = normalizePyName(nombre);

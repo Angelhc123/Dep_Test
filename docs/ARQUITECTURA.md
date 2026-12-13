@@ -11,7 +11,7 @@
 
 Construir una herramienta que:
 
-1. Lea los manifiestos y lockfiles de un proyecto (`package.json`, `package-lock.json`, `requirements.txt`).
+1. Lea los manifiestos y lockfiles de un proyecto (`package.json` con `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` o `bun.lock`; `requirements.txt`, `pyproject.toml`, `Pipfile`, `poetry.lock`, `uv.lock`, `pdm.lock` o `Pipfile.lock`). Ver ADR-014.
 2. Determine la **versión exacta** de cada dependencia (directa y transitiva).
 3. Consulte **OSV** en lote y, opcionalmente, enriquezca con **NVD** por ID de CVE.
 4. Aplique **lógica propia** (deduplicación, priorización, versión mínima segura, semáforo de riesgo).
@@ -86,7 +86,7 @@ La justificación académica es el **motor propio** y la **medición contra herr
 | **CLI**               | TypeScript | `node:util` `parseArgs` (nativo)                | Sin dependencias; ideal para CI.                                                                                                          |
 | Persistencia          | SQL        | **SQLite** (`node:sqlite`, nativo en Node 24)   | Historial de escaneos y caché de vulnerabilidades sin instalar servidor de BD.                                                            |
 | Validación            | —          | JSON Schema de Fastify + guardas de tipo        | Valida entradas de la API sin dependencias extra; las respuestas de OSV/NVD se verifican con guardas en el core.                          |
-| Tests                 | TypeScript | **Vitest 4**                                    | Un solo runner para core y API.                                                                                                            |
+| Tests                 | TypeScript | **Vitest 4**                                    | Un solo runner para core y API.                                                                                                           |
 | Calidad               | —          | ESLint + Prettier                               | Integración directa con VS Code.                                                                                                          |
 | Monorepo              | —          | **npm workspaces**                              | Nativo de npm, sin herramientas extra.                                                                                                    |
 | CI                    | YAML       | GitHub Actions                                  | Ejecuta tests y el propio escáner sobre el repo.                                                                                          |

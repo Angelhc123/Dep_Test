@@ -160,8 +160,8 @@ export function GithubRepos() {
         </Button>
       )}
       <p className="text-xs text-zinc-500">
-        Solo se descargan los manifiestos (package.json, package-lock.json, requirements*.txt). Los escaneos
-        de repos privados solo los ves tú.
+        Solo se descargan los manifiestos y lockfiles (package.json, yarn.lock, requirements.txt,
+        pyproject.toml…). Los escaneos de repos privados solo los ves tú.
       </p>
     </div>
   );

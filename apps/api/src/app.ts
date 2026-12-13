@@ -341,7 +341,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       if (files.size === 0) {
         return reply
           .status(422)
-          .send({ error: "No se encontraron package.json, package-lock.json ni requirements*.txt" });
+          .send({
+            error:
+              "No se encontraron manifiestos compatibles (package.json, lockfiles, requirements*.txt, pyproject.toml, Pipfile…)",
+          });
       }
 
       const session = ensureSession(db, req, reply);

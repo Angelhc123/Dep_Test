@@ -80,7 +80,12 @@ function logicalLines(text: string): [number, string][] {
   return out;
 }
 
-function parseRequirementLine(line: string, file: string, lineNo: number): DeclaredPyDependency | string {
+/** Un requisito PEP 508 ("requests[socks]>=2,<3 ; python_version<'3.12'"). Devuelve un aviso si no se puede usar. */
+export function parseRequirementLine(
+  line: string,
+  file: string,
+  lineNo: number,
+): DeclaredPyDependency | string {
   // Quita opciones por requisito (--hash=…, --global-option…)
   let req = line
     .replace(/\s--hash[=\s]\S+/g, "")

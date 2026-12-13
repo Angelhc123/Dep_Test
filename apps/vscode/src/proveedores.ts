@@ -10,6 +10,8 @@ const SELECTOR: vscode.DocumentSelector = [
   { scheme: "file", pattern: "**/package-lock.json" },
   { scheme: "file", pattern: "**/npm-shrinkwrap.json" },
   { scheme: "file", pattern: "**/requirements*.txt" },
+  { scheme: "file", pattern: "**/{yarn.lock,pnpm-lock.yaml,bun.lock}" },
+  { scheme: "file", pattern: "**/{pyproject.toml,Pipfile,Pipfile.lock,poetry.lock,uv.lock,pdm.lock}" },
 ];
 
 const ICONO_SEV: Record<string, string> = {

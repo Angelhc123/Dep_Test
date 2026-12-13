@@ -5,7 +5,7 @@ export function About() {
   const steps = [
     [
       "Leer manifiestos",
-      "package.json, package-lock.json (v1/v2/v3) y requirements.txt (con -r, extras y marcadores).",
+      "JavaScript: package.json con package-lock.json (v1/v2/v3), yarn.lock (v1 y Berry), pnpm-lock.yaml o bun.lock. Python: requirements.txt (con -r, extras y marcadores), pyproject.toml (PEP 621, Poetry, PDM, uv), Pipfile, poetry.lock, uv.lock, pdm.lock y Pipfile.lock.",
     ],
     [
       "Versión exacta",

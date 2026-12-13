@@ -161,3 +161,45 @@ describe("mensajes y filtros", () => {
     ).toBe(false);
   });
 });
+
+describe("lockfiles y proyectos Python (Fase 3)", () => {
+  it("reconoce los nuevos manifiestos", () => {
+    for (const f of [
+      "yarn.lock",
+      "app/pnpm-lock.yaml",
+      "bun.lock",
+      "pyproject.toml",
+      "Pipfile",
+      "poetry.lock",
+      "uv.lock",
+    ])
+      expect(esManifiesto(f)).toBe(true);
+    expect(esManifiesto("bun.lockb")).toBe(false);
+  });
+
+  it("ubica el paquete en yarn.lock, pnpm-lock.yaml y bun.lock", () => {
+    expect(
+      ubicarDependencia("yarn.lock", 'a@^1:\n  version "1"\n\n"lodash@^4.17.0", lodash@^4:\n', "lodash")
+        ?.line,
+    ).toBe(3);
+    expect(
+      ubicarDependencia("pnpm-lock.yaml", "packages:\n  /qs@6.11.0:\n    resolution: {}\n", "qs"),
+    ).toEqual({
+      line: 1,
+      start: 2,
+      end: 13,
+    });
+    expect(ubicarDependencia("bun.lock", '{\n  "packages": {\n    "ms": ["ms@2.1.2"],\n', "ms")?.line).toBe(
+      2,
+    );
+    expect(ubicarDependencia("yarn.lock", "lodash-es@^4:\n", "lodash")).toBeNull();
+  });
+
+  it("ubica el paquete en pyproject.toml y poetry.lock (nombre normalizado)", () => {
+    const py =
+      '[project]\ndependencies = [\n  "Django>=4.2",\n]\n[tool.poetry.dependencies]\nrequests = "^2"\n';
+    expect(ubicarDependencia("pyproject.toml", py, "django")?.line).toBe(2);
+    expect(ubicarDependencia("pyproject.toml", py, "requests")?.line).toBe(5);
+    expect(ubicarDependencia("poetry.lock", '[[package]]\nname = "urllib3"\n', "urllib3")?.line).toBe(1);
+  });
+});

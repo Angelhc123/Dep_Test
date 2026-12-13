@@ -247,8 +247,22 @@ export class Controlador implements vscode.Disposable {
 async function ubicar(carpeta: vscode.WorkspaceFolder, f: Finding, textos: Map<string, string>) {
   const rel = f.dependency.sourceFile;
   const candidatos = [rel];
-  if (f.dependency.direct && /(^|\/)(package-lock|npm-shrinkwrap)\.json$/.test(rel)) {
-    candidatos.unshift(rel.replace(/(package-lock|npm-shrinkwrap)\.json$/, "package.json"));
+  if (
+    f.dependency.direct &&
+    /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/.test(rel)
+  ) {
+    candidatos.unshift(
+      rel.replace(
+        /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/,
+        "package.json",
+      ),
+    );
+  }
+  if (f.dependency.direct && /(^|\/)(poetry\.lock|uv\.lock|pdm\.lock)$/.test(rel)) {
+    candidatos.unshift(rel.replace(/(poetry\.lock|uv\.lock|pdm\.lock)$/, "pyproject.toml"));
+  }
+  if (f.dependency.direct && /(^|\/)Pipfile\.lock$/.test(rel)) {
+    candidatos.unshift(rel.replace(/Pipfile\.lock$/, "Pipfile"));
   }
   for (const c of candidatos) {
     const uri = vscode.Uri.file(join(carpeta.uri.fsPath, c));

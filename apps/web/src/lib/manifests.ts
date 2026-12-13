@@ -12,13 +12,28 @@ const IGNORED = new Set([
   "site-packages",
   "__pycache__",
 ]);
-const NPM = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json"]);
+// Misma lista que packages/core (ecosystems/*.ts); la web no puede importar valores del core.
+const MANIFESTS = new Set([
+  "package.json",
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "yarn.lock",
+  "pnpm-lock.yaml",
+  "bun.lock",
+  "pyproject.toml",
+  "pipfile",
+  "pipfile.lock",
+  "poetry.lock",
+  "uv.lock",
+  "pdm.lock",
+]);
+export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/;
 
 export function isManifestPath(path: string): boolean {
   const parts = path.split("/");
   if (parts.some((p) => IGNORED.has(p))) return false;
   const name = parts.at(-1)!.toLowerCase();
-  if (NPM.has(name)) return true;
+  if (MANIFESTS.has(name)) return true;
   return (
     name.endsWith(".txt") && (name.includes("requirements") || parts.slice(0, -1).includes("requirements"))
   );

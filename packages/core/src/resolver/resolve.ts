@@ -81,7 +81,9 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
   if (pending.length && opts.estimate && opts.registry) await estimate(pending, opts.registry, out.warnings);
 
   if (!out.manifests.length) {
-    out.warnings.push("no se encontraron package.json, package-lock.json ni requirements.txt");
+    out.warnings.push(
+      "no se encontraron manifiestos compatibles (package.json, lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, poetry.lock, uv.lock o pdm.lock)",
+    );
   }
   return out;
 }

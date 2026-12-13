@@ -1,6 +1,8 @@
 # depscan — escáner de dependencias vulnerables
 
-Lee los manifiestos de un proyecto (`package.json`, `package-lock.json`, `requirements.txt`), obtiene la **versión
+Lee los manifiestos y lockfiles de un proyecto — JavaScript: `package.json` con `package-lock.json`, `yarn.lock`
+(v1 y Berry), `pnpm-lock.yaml` o `bun.lock`; Python: `requirements*.txt`, `pyproject.toml` (PEP 621, Poetry, PDM, uv),
+`Pipfile`, `poetry.lock`, `uv.lock`, `pdm.lock` o `Pipfile.lock` —, obtiene la **versión
 exacta** de cada dependencia directa y transitiva, la cruza con **OSV** (y opcionalmente **NVD**) y aplica lógica propia:
 deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura con aviso de salto mayor y semáforo de riesgo.
 

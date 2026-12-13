@@ -332,7 +332,7 @@ export class Database {
     const rows = this.db
       .prepare(
         `SELECT id, created_at, target_name, source, commit_sha, risk, private, summary_json
-         FROM scans WHERE owner = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+         FROM scans WHERE owner = ? ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`,
       )
       .all(owner, limit, offset) as Row[];
     const total = (
@@ -602,7 +602,7 @@ export class Database {
     const scans = (
       this.db
         .prepare(
-          "SELECT id, created_at, target_name, source, risk, private FROM scans WHERE owner = ? ORDER BY created_at DESC",
+          "SELECT id, created_at, target_name, source, risk, private FROM scans WHERE owner = ? ORDER BY created_at DESC, rowid DESC",
         )
         .all(`user:${userId}`) as Row[]
     ).map((r) => ({

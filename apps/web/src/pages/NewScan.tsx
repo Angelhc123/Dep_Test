@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type DragEvent } from "react";
 import { Button, Card, ErrorBox, Spinner } from "../components/ui";
 import { api } from "../lib/api";
-import { readManifests, type PickedFile } from "../lib/manifests";
+import { LOCKFILE_RE, readManifests, type PickedFile } from "../lib/manifests";
 import { navigate } from "../lib/router";
 
 type Mode = "upload" | "github";
@@ -55,15 +55,18 @@ export function NewScan() {
   }
 
   const canScan = mode === "github" ? repo.trim().length > 2 : files.length > 0;
-  const hasLock = files.some((f) => /(package-lock\.json|npm-shrinkwrap\.json)$/.test(f.path));
+  const hasLock = files.some((f) => LOCKFILE_RE.test(f.path));
   const hasPkg = files.some((f) => f.path.endsWith("package.json"));
 
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold">Nuevo escaneo</h1>
       <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-        Analiza <code>package.json</code>, <code>package-lock.json</code> y <code>requirements.txt</code>{" "}
-        contra las bases públicas OSV y NVD.
+        Analiza proyectos JavaScript (<code>package.json</code> con <code>package-lock.json</code>,{" "}
+        <code>yarn.lock</code>, <code>pnpm-lock.yaml</code> o <code>bun.lock</code>) y Python (
+        <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>Pipfile</code>,{" "}
+        <code>poetry.lock</code>, <code>uv.lock</code> o <code>pdm.lock</code>) contra las bases públicas OSV
+        y NVD.
       </p>
 
       <div
@@ -176,8 +179,9 @@ export function NewScan() {
                 )}
                 {hasPkg && !hasLock && (
                   <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                    Sin <code>package-lock.json</code> las versiones exactas no se pueden garantizar. Súbelo o
-                    activa la estimación.
+                    Sin lockfile (<code>package-lock.json</code>, <code>yarn.lock</code>,{" "}
+                    <code>pnpm-lock.yaml</code> o <code>bun.lock</code>) las versiones exactas no se pueden
+                    garantizar. Súbelo o activa la estimación.
                   </p>
                 )}
               </div>

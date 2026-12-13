@@ -1,4 +1,14 @@
 import { httpJson } from "../sources/http.js";
+import {
+  parsePdmLock,
+  parsePipfile,
+  parsePipfileLock,
+  parsePoetryLock,
+  parsePyproject,
+  parseUvLock,
+  type PyDeclared,
+  type PyLockInfo,
+} from "../parsers/pypi/project.js";
 import { normalizePyName, parseRequirements } from "../parsers/pypi/requirements.js";
 import {
   comparePep440,
@@ -19,7 +29,98 @@ export function isRequirementsFile(path: string): boolean {
   return name.includes("requirements") || path.toLowerCase().split("/").slice(0, -1).includes("requirements");
 }
 
+/** Manifiestos y lockfiles de proyecto (además de requirements*.txt). Lockfiles por preferencia. */
+const PY_LOCKS = ["poetry.lock", "uv.lock", "pdm.lock", "Pipfile.lock"] as const;
+const PY_PROJECT_FILES = new Set<string>(["pyproject.toml", "Pipfile", ...PY_LOCKS]);
+
+export const isPythonManifest = (path: string) =>
+  isRequirementsFile(path) || PY_PROJECT_FILES.has(basename(path));
+
+const dirOf = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+const inDir = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
+
+/** pyproject.toml / Pipfile con su lockfile (si lo hay), carpeta por carpeta. */
+function resolveProjects(ctx: ResolveContext) {
+  const { files, out, includeDev } = ctx;
+  const dirs = new Set(ctx.paths.filter((p) => PY_PROJECT_FILES.has(basename(p))).map(dirOf));
+  for (const dir of [...dirs].sort((a, b) => a.localeCompare(b))) {
+    // Dependencias declaradas: pyproject.toml y, si no, Pipfile.
+    let declared: PyDeclared[] = [];
+    let manifest: string | undefined;
+    for (const name of ["pyproject.toml", "Pipfile"]) {
+      const path = inDir(dir, name);
+      const text = files.get(path);
+      if (text === undefined) continue;
+      try {
+        if (name === "pyproject.toml") {
+          const r = parsePyproject(text, path);
+          out.warnings.push(...r.warnings);
+          declared = r.deps;
+        } else declared = parsePipfile(text);
+        manifest = path;
+        out.manifests.push(path);
+        break;
+      } catch (e) {
+        out.warnings.push(`${path}: ${(e as Error).message}`);
+      }
+    }
+    const roots = declared.map((d) => ({ name: d.name, range: d.specifier, dev: d.dev }));
+    const lockName = PY_LOCKS.find((l) => files.has(inDir(dir, l)));
+    if (lockName) {
+      const lockPath = inDir(dir, lockName);
+      try {
+        const text = files.get(lockPath)!;
+        const lock: PyLockInfo =
+          lockName === "poetry.lock"
+            ? parsePoetryLock(text, roots)
+            : lockName === "uv.lock"
+              ? parseUvLock(text, roots)
+              : lockName === "pdm.lock"
+                ? parsePdmLock(text, roots)
+                : parsePipfileLock(text, roots);
+        out.manifests.push(lockPath);
+        out.warnings.push(...lock.warnings.map((w) => `${lockPath}: ${w}`));
+        const specOf = new Map(declared.map((d) => [d.name, d.specifier]));
+        for (const p of lock.packages) {
+          if (!includeDev && p.dev) continue;
+          out.dependencies.push({
+            name: p.name,
+            ecosystem: "PyPI",
+            declared: p.direct ? (specOf.get(p.name) ?? "") : "",
+            resolved: p.version,
+            resolution: "lockfile",
+            direct: p.direct,
+            dev: p.dev,
+            path: p.path,
+            sourceFile: lockPath,
+            ...(p.requiredBy ? { requiredBy: p.requiredBy } : {}),
+          });
+        }
+        continue;
+      } catch (e) {
+        out.warnings.push(`${lockPath}: ${(e as Error).message}; se usan solo las dependencias declaradas`);
+      }
+    }
+    if (!manifest || !declared.length) continue;
+    out.warnings.push(`${manifest}: sin lockfile, las versiones exactas no se pueden garantizar`);
+    for (const d of declared) {
+      if (!includeDev && d.dev) continue;
+      const base = {
+        name: d.name,
+        ecosystem: "PyPI" as const,
+        declared: d.specifier,
+        direct: true,
+        dev: d.dev,
+        path: [d.name],
+        sourceFile: manifest,
+      };
+      out.dependencies.push(ctx.unresolved(base, d.specifier, d.nonRegistry ?? null));
+    }
+  }
+}
+
 function resolve(ctx: ResolveContext) {
+  resolveProjects(ctx);
   const reqFiles = ctx.paths.filter(isRequirementsFile);
   if (!reqFiles.length) return;
   const { out } = ctx;
@@ -77,7 +178,7 @@ export const pypiPlugin: EcosystemPlugin = {
     anyRange: ">=0",
   },
   normalizeName: normalizePyName,
-  isManifest: isRequirementsFile,
+  isManifest: isPythonManifest,
   resolve,
   registry: {
     async packageInfo(name, { fetchImpl }) {
