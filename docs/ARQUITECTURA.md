@@ -1,6 +1,6 @@
 # Escáner de dependencias vulnerables: análisis y arquitectura
 
-> Documento técnico base. Se deriva de `proyecto.md` (planteamiento) y define **qué se construye, con qué y cómo se organiza**.
+> Documento técnico base. Se deriva de [`PLANTEAMIENTO.md`](PLANTEAMIENTO.md) y define **qué se construye, con qué y cómo se organiza**.
 > Estado: v0.1 implementada · Octubre 2026 · Despliegue: Railway (ver `docs/DESPLIEGUE.md`)
 
 ---

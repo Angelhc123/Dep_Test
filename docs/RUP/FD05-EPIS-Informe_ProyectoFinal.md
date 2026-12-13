@@ -52,7 +52,7 @@ Tacna – Perú
 | OSV-Scanner (Google) | CLI, gratuita | Lista fallas pero no propone una versión segura verificada ni mitigaciones; en inglés. |
 | Snyk, Mend, Sonatype | Plataformas comerciales | Costo por desarrollador; planes gratuitos limitados. |
 
-**Antecedente académico.** El planteamiento original del proyecto (documento `proyecto.md`) identificó que reconstruir solo "leer y consultar" duplicaría una herramienta gratuita. Por eso el proyecto se justifica en el **motor propio**, la **lógica de remediación** y la **medición de resultados reales** contra herramientas reconocidas.
+**Antecedente académico.** El planteamiento original del proyecto (documento `docs/PLANTEAMIENTO.md`) identificó que reconstruir solo "leer y consultar" duplicaría una herramienta gratuita. Por eso el proyecto se justifica en el **motor propio**, la **lógica de remediación** y la **medición de resultados reales** contra herramientas reconocidas.
 
 # 2. Planteamiento del Problema
 

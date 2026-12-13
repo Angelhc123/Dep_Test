@@ -13,7 +13,7 @@ deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura 
 - **CLI** para CI: código de salida ≠ 0 si hay hallazgos sobre el umbral.
 - Despliegue en **Railway** con un solo servicio.
 
-> Planteamiento: [`proyecto.md`](proyecto.md) · Arquitectura: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
+> Planteamiento: [`docs/PLANTEAMIENTO.md`](docs/PLANTEAMIENTO.md) · Arquitectura: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
 > Despliegue: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) · Benchmark: [`docs/informe/`](docs/informe/)
 
 ## Requisitos

@@ -2,4 +2,4 @@ dist
 node_modules
 package-lock.json
 benchmark/results
-proyecto.md
+docs/PLANTEAMIENTO.md

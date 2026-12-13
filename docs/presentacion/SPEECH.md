@@ -501,7 +501,7 @@ Entre las prevenciones que recomienda está **mantener un inventario de versione
 | OSV-Scanner | CLI de Google. | Sin interfaz web, en inglés, no da versión segura verificada ni mitigaciones. |
 | Snyk | Plataforma comercial. | Costo por desarrollador; plan gratuito limitado. |
 
-**La idea para defender el proyecto:** como los datos son públicos y gratuitos, **el aporte no puede ser "consultar una API"**. El aporte es el motor propio (parsers, resolver, comparadores semver y PEP 440), la deduplicación, la remediación verificada, la interfaz en español y la medición con el benchmark. Así se evita la crítica de "esto ya existe" (que el propio planteamiento en `proyecto.md` reconoce).
+**La idea para defender el proyecto:** como los datos son públicos y gratuitos, **el aporte no puede ser "consultar una API"**. El aporte es el motor propio (parsers, resolver, comparadores semver y PEP 440), la deduplicación, la remediación verificada, la interfaz en español y la medición con el benchmark. Así se evita la crítica de "esto ya existe" (que el propio planteamiento en `docs/PLANTEAMIENTO.md` reconoce).
 
 ---
 
