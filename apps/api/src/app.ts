@@ -8,8 +8,9 @@ import {
   EpssClient,
   ExploitsClient,
   fetchGithubProject,
-  isManifestPath,
+  isProjectFile,
   DepsDevClient,
+  EndOfLifeClient,
   OssIndexClient,
   KevClient,
   NvdClient,
@@ -142,8 +143,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(off("kev") ? {} : { kev: new KevClient({ cache }) }),
       ...(off("epss") ? {} : { epss: new EpssClient({ cache }) }),
       ...(off("exploits") ? {} : { exploits: new ExploitsClient({ cache }) }),
-      // Transitivas de Maven/Gradle sin lockfile (Fase 5).
-      ...(off("depsdev") ? {} : { graph: new DepsDevClient({ cache }) }),
+      // deps.dev: transitivas de Maven/Gradle sin lockfile (Fase 5), licencias y Scorecard (Fase 7).
+      ...(off("depsdev") ? {} : depsDevSources(new DepsDevClient({ cache }))),
+      // Fin de soporte de runtimes y frameworks (Fase 7).
+      ...(off("endoflife") ? {} : { lifecycle: new EndOfLifeClient({ cache }) }),
       // CocoaPods (Fase 6): solo con credenciales de OSS Index.
       ...(config.ossIndex && !off("ossindex")
         ? { ossIndex: new OssIndexClient({ ...config.ossIndex, cache }) }
@@ -339,7 +342,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         files = new Map();
         for (const f of body.files) {
           const path = cleanPath(f.path);
-          if (path && isManifestPath(path)) files.set(path, f.content);
+          if (path && isProjectFile(path)) files.set(path, f.content);
         }
         target = { name: body.name?.trim() || "proyecto subido", source: "upload" };
       } else {
@@ -509,4 +512,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   }
 
   return app;
+}
+
+/** Un mismo cliente de deps.dev sirve como grafo de transitivas y como fuente de metadatos. */
+function depsDevSources(client: DepsDevClient): { graph: DepsDevClient; metadata: DepsDevClient } {
+  return { graph: client, metadata: client };
 }

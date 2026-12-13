@@ -7,6 +7,8 @@ import {
   ExploitsClient,
   fetchGithubProject,
   DepsDevClient,
+  EndOfLifeClient,
+  isManifestPath,
   OssIndexClient,
   KevClient,
   MemoryCache,
@@ -40,7 +42,8 @@ Opciones:
       --nvd                         Enriquece con NVD (usa NVD_API_KEY si existe)
       --exploits                    Busca exploits públicos (Metasploit, Exploit-DB; descarga ~22 MB)
       --no-priority                 No consulta CISA KEV, EPSS ni Vulnrichment (sin red adicional)
-      --no-depsdev                  Sin lockfile de Maven/Gradle, no pide las transitivas a deps.dev
+      --no-depsdev                  No usa deps.dev (transitivas de Maven/Gradle sin lockfile, licencias, Scorecard)
+      --no-health                   No revisa deprecados, versiones retiradas, fin de soporte, licencias ni Scorecard
       --no-dev                      Ignora devDependencies
       --no-remediation              No calcula versiones seguras ni mitigaciones (más rápido)
       --no-color                    Salida sin colores
@@ -63,6 +66,7 @@ async function main(): Promise<number> {
       exploits: { type: "boolean", default: false },
       "no-priority": { type: "boolean", default: false },
       "no-depsdev": { type: "boolean", default: false },
+      "no-health": { type: "boolean", default: false },
       "no-dev": { type: "boolean", default: false },
       "no-remediation": { type: "boolean", default: false },
       "no-color": { type: "boolean", default: false },
@@ -94,7 +98,7 @@ async function main(): Promise<number> {
     files = await readProjectDirectory(dir);
     target = { name: basename(dir), source: "directory" };
   }
-  log(`Manifiestos encontrados: ${files.size}`);
+  log(`Manifiestos encontrados: ${[...files.keys()].filter(isManifestPath).length}`);
 
   const cache = new MemoryCache();
   const report = await scanProject(
@@ -111,7 +115,8 @@ async function main(): Promise<number> {
             epss: new EpssClient({ cache }),
           }),
       ...(values.exploits ? { exploits: new ExploitsClient({ cache }) } : {}),
-      ...(values["no-depsdev"] ? {} : { graph: new DepsDevClient({ cache }) }),
+      ...(values["no-depsdev"] ? {} : depsDevSources(new DepsDevClient({ cache }))),
+      ...(values["no-health"] ? {} : { lifecycle: new EndOfLifeClient({ cache }) }),
       // CocoaPods: OSS Index con las variables de entorno OSSINDEX_USER y OSSINDEX_TOKEN.
       ...(process.env.OSSINDEX_USER && process.env.OSSINDEX_TOKEN
         ? {
@@ -129,6 +134,7 @@ async function main(): Promise<number> {
       enrichNvd: values.nvd,
       includeDev: !values["no-dev"],
       remediation: !values["no-remediation"],
+      health: !values["no-health"],
       onProgress: (stage) => log(`· ${stage}`),
     },
   );
@@ -163,3 +169,8 @@ main().then(
     process.exit(2);
   },
 );
+
+/** Un mismo cliente de deps.dev sirve como grafo de transitivas y como fuente de metadatos. */
+function depsDevSources(client: DepsDevClient): { graph: DepsDevClient; metadata: DepsDevClient } {
+  return { graph: client, metadata: client };
+}

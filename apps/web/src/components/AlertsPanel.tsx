@@ -29,8 +29,9 @@ export function AlertsPanel({ alerts }: { alerts: HealthAlert[] }) {
     <Card>
       <h2 className="font-semibold">Alertas de salud ({alerts.length})</h2>
       <p className="mb-3 text-xs text-zinc-500">
-        No son vulnerabilidades con CVE (salvo el malware): paquetes maliciosos, deprecados o con la versión
-        retirada del registro. No cuentan en las fallas por severidad.
+        No son vulnerabilidades con CVE (salvo el malware): paquetes maliciosos, deprecados o retirados del
+        registro, componentes sin soporte, repositorios abandonados y licencias que conviene revisar (no es
+        asesoría legal). No cuentan en las fallas por severidad.
       </p>
       <ul className="space-y-2">
         {alerts.map((a, i) => {
@@ -64,6 +65,11 @@ export function AlertsPanel({ alerts }: { alerts: HealthAlert[] }) {
                   ) : (
                     <span className="ml-1 font-mono text-xs">{a.id}</span>
                   ))}
+                {!a.id && a.url && (
+                  <a className="ml-1 text-xs underline" href={a.url} target="_blank" rel="noreferrer">
+                    más información
+                  </a>
+                )}
               </span>
             </li>
           );

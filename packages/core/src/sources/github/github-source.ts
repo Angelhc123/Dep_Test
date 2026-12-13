@@ -1,5 +1,5 @@
 import type { ProjectFiles } from "../../domain/types.js";
-import { isManifestPath, MAX_FILE_BYTES } from "../../project/files.js";
+import { isProjectFile, MAX_FILE_BYTES } from "../../project/files.js";
 import { httpJson, mapLimit, USER_AGENT } from "../http.js";
 
 export interface GithubRepoRef {
@@ -80,7 +80,7 @@ export async function fetchGithubProject(
   if (!tree) throw new Error("No se pudo leer el árbol de archivos del repositorio");
 
   const wanted = tree.tree
-    .filter((e) => e.type === "blob" && isManifestPath(e.path) && (e.size ?? 0) <= MAX_FILE_BYTES)
+    .filter((e) => e.type === "blob" && isProjectFile(e.path) && (e.size ?? 0) <= MAX_FILE_BYTES)
     .slice(0, opts.maxFiles ?? 100);
 
   const files: ProjectFiles = new Map();

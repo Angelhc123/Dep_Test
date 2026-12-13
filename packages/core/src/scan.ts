@@ -8,6 +8,13 @@ import {
   summarize,
 } from "./analysis/analyze.js";
 import { malwareAlerts, registryAlerts, sortAlerts } from "./analysis/health.js";
+import {
+  detectRuntimes,
+  lifecycleAlert,
+  metadataAlerts,
+  purlWithoutVersion,
+  type LifecycleSubject,
+} from "./analysis/lifecycle.js";
 import { buildRemediation } from "./analysis/remediation.js";
 import {
   REPORT_VERSION,
@@ -29,7 +36,9 @@ import type {
   EpssSource,
   ExploitSource,
   KevSource,
+  LifecycleSource,
   OsvVulnerability,
+  PackageMetadataSource,
   PackageQuery,
   RegistrySource,
   VulnSource,
@@ -59,6 +68,10 @@ export interface ScanSources {
   graph?: DependencyGraphSource;
   /** Descubrimiento en los ecosistemas que OSV no cubre (CocoaPods). Requiere credenciales. */
   ossIndex?: VulnSource;
+  /** Fin de soporte de runtimes y frameworks (endoflife.date). */
+  lifecycle?: LifecycleSource;
+  /** Licencias y OpenSSF Scorecard de las dependencias directas (deps.dev). */
+  metadata?: PackageMetadataSource;
 }
 
 export interface ScanOptions {
@@ -70,8 +83,13 @@ export interface ScanOptions {
   includeDev?: boolean;
   /** Calcular soluciones: versiones seguras, comandos y mitigaciones (por defecto true). */
   remediation?: boolean;
-  /** Revisar en el registro si la versión instalada está deprecada o retirada (por defecto true). */
+  /**
+   * Alertas de salud (por defecto true): versión deprecada o retirada en el registro, fin de
+   * soporte (endoflife.date), licencias y OpenSSF Scorecard (deps.dev).
+   */
   health?: boolean;
+  /** Fecha de referencia para el fin de soporte (pruebas). Por defecto, ahora. */
+  now?: number;
   /** Consultar KEV, EPSS, exploits y Vulnrichment si hay fuentes (por defecto true). */
   prioritize?: boolean;
   /** Umbral de EPSS para considerar explotable una falla (por defecto 0.1 = 10 %). */
@@ -341,6 +359,9 @@ export async function scanProject(
       );
   }
 
+  if (opts.health !== false)
+    await lifecycleAndMetadata(files, deps, sources, opts, { alerts, warnings, sourcesStatus, progress });
+
   const unresolved = deps.filter((d) => !d.resolved).length;
   if (unresolved)
     warnings.push(`${unresolved} dependencia(s) sin versión determinable no se pudieron verificar`);
@@ -370,4 +391,107 @@ export async function scanProject(
     sourcesStatus,
     alerts: sortAlerts(alerts),
   };
+}
+
+/** Máximo de dependencias directas cuyas licencias y Scorecard se consultan por escaneo. */
+export const MAX_METADATA_PACKAGES = 150;
+
+/**
+ * Fase 7: fin de soporte de frameworks (por su purl) y de runtimes declarados en el proyecto,
+ * y licencias + Scorecard de las directas de producción. Cada fuente puede faltar o fallar
+ * sin romper el escaneo; su estado queda en sourcesStatus.
+ */
+async function lifecycleAndMetadata(
+  files: ProjectFiles,
+  deps: Dependency[],
+  sources: ScanSources,
+  opts: ScanOptions,
+  out: {
+    alerts: HealthAlert[];
+    warnings: string[];
+    sourcesStatus: Record<string, SourceStatus>;
+    progress: (stage: string, percent: number) => void;
+  },
+): Promise<void> {
+  const { alerts, warnings, sourcesStatus, progress } = out;
+  const now = opts.now ?? Date.now();
+  const lifecycle = sources.lifecycle;
+  sourcesStatus.endOfLife = lifecycle ? "ok" : "disabled";
+  if (lifecycle) {
+    progress("Revisando fin de soporte (endoflife.date)", 94);
+    try {
+      const subjects: (Omit<LifecycleSubject, "product"> & { productId: string })[] = [];
+      // Frameworks: una consulta por paquete distinto (el índice purl se descarga una vez).
+      const byPackage = new Map<string, Dependency[]>();
+      for (const d of deps) {
+        if (!d.resolved) continue;
+        const k = purlWithoutVersion(d);
+        byPackage.set(k, [...(byPackage.get(k) ?? []), d]);
+      }
+      for (const [purl, group] of byPackage) {
+        const productId = await lifecycle.productForPurl(purl);
+        if (!productId) continue;
+        const seen = new Set<string>();
+        for (const d of group.sort((a, b) => Number(b.direct) - Number(a.direct))) {
+          if (seen.has(d.resolved!)) continue;
+          seen.add(d.resolved!);
+          subjects.push({ productId, version: d.resolved!, dependency: d });
+        }
+      }
+      for (const r of detectRuntimes(files))
+        subjects.push({ productId: r.product, version: r.version, runtime: r });
+
+      const products = new Map<string, Awaited<ReturnType<LifecycleSource["product"]>>>();
+      let failed = 0;
+      await mapLimit([...new Set(subjects.map((s) => s.productId))], 4, async (id) => {
+        products.set(
+          id,
+          await lifecycle.product(id).catch(() => {
+            failed++;
+            return null;
+          }),
+        );
+      });
+      if (failed) sourcesStatus.endOfLife = failed === products.size ? "unavailable" : "partial";
+      // Una alerta por producto y ciclo (la de mayor nivel: directa antes que transitiva).
+      const best = new Map<string, HealthAlert>();
+      const LEVEL = { critical: 3, high: 2, warning: 1, info: 0 } as const;
+      for (const s of subjects) {
+        const product = products.get(s.productId);
+        if (!product) continue;
+        const alert = lifecycleAlert({ ...s, product }, now);
+        if (!alert) continue;
+        const key = `${product.id}@${alert.product!.version}`;
+        const prev = best.get(key);
+        if (!prev || LEVEL[alert.level] > LEVEL[prev.level]) best.set(key, alert);
+      }
+      alerts.push(...best.values());
+    } catch (e) {
+      sourcesStatus.endOfLife = "unavailable";
+      warnings.push(`endoflife.date no respondió (${(e as Error).message}): no se revisó el fin de soporte`);
+    }
+  }
+
+  const metadata = sources.metadata;
+  if (metadata) {
+    if (sourcesStatus.depsDev === "disabled") sourcesStatus.depsDev = "ok";
+    const direct = [
+      ...new Map(
+        deps
+          .filter((d) => d.direct && !d.dev && d.resolved)
+          .map((d) => [`${d.ecosystem}|${d.name}|${d.resolved}`, d]),
+      ).values(),
+    ];
+    const checked = direct.slice(0, MAX_METADATA_PACKAGES);
+    progress(`Revisando licencias y Scorecard de ${checked.length} dependencias directas`, 96);
+    let failed = 0;
+    await mapLimit(checked, 6, async (d) => {
+      const meta = await metadata.metadata(d.ecosystem, d.name, d.resolved!).catch(() => {
+        failed++;
+        return null;
+      });
+      if (meta) alerts.push(...metadataAlerts(d, meta));
+    });
+    if (failed && sourcesStatus.depsDev === "ok") sourcesStatus.depsDev = "partial";
+  }
 }

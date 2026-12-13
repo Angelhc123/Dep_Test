@@ -30,19 +30,19 @@ flowchart LR
    (Railway expone `RAILWAY_VOLUME_MOUNT_PATH`; la app también la lee si falta `DATA_DIR`.)
 4. **Variables** (_Variables_ del servicio):
 
-   | Variable                                    | Valor                                                                          | Obligatoria                                      |
-   | ------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
-   | `DATA_DIR`                                  | `/data`                                                                        | Ya viene en el Dockerfile                        |
-   | `NVD_API_KEY`                               | key gratuita de [NVD](https://nvd.nist.gov/developers/request-an-api-key)      | No (sube el límite de 5 a 50 req/30 s)           |
-   | `GITHUB_TOKEN`                              | token _fine-grained_ sin permisos (solo repos públicos)                        | No (sube de 60 a 5000 req/h)                     |
-   | `OSSINDEX_USER` y `OSSINDEX_TOKEN`          | cuenta gratuita de [Sonatype OSS Index](https://ossindex.sonatype.org)         | No (sin ellas CocoaPods no se verifica, ADR-017) |
-   | `SCAN_RATE_LIMIT`                           | escaneos por IP y minuto (por defecto 20)                                      | No                                               |
-   | `SOURCES_OFF`                               | fuentes opcionales a apagar: `kev,epss,vulnrichment,exploits,depsdev,ossindex` | No (todas activas por defecto, ADR-013)          |
-   | `LOG_LEVEL`                                 | `info` / `warn` / `debug`                                                      | No                                               |
-   | `SESSION_SECRET`                            | cadena aleatoria larga (cifra los tokens de GitHub guardados)                  | Sí, si se activa el login                        |
-   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | credenciales OAuth de Google (ver abajo)                                       | No (sin ellas no aparece el botón)               |
-   | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | credenciales de la OAuth App de GitHub (ver abajo)                             | No (sin ellas no aparece el botón)               |
-   | `PUBLIC_URL`                                | `https://<dominio>`                                                            | No (se deduce de `RAILWAY_PUBLIC_DOMAIN`)        |
+   | Variable                                    | Valor                                                                                    | Obligatoria                                      |
+   | ------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
+   | `DATA_DIR`                                  | `/data`                                                                                  | Ya viene en el Dockerfile                        |
+   | `NVD_API_KEY`                               | key gratuita de [NVD](https://nvd.nist.gov/developers/request-an-api-key)                | No (sube el límite de 5 a 50 req/30 s)           |
+   | `GITHUB_TOKEN`                              | token _fine-grained_ sin permisos (solo repos públicos)                                  | No (sube de 60 a 5000 req/h)                     |
+   | `OSSINDEX_USER` y `OSSINDEX_TOKEN`          | cuenta gratuita de [Sonatype OSS Index](https://ossindex.sonatype.org)                   | No (sin ellas CocoaPods no se verifica, ADR-017) |
+   | `SCAN_RATE_LIMIT`                           | escaneos por IP y minuto (por defecto 20)                                                | No                                               |
+   | `SOURCES_OFF`                               | fuentes opcionales a apagar: `kev,epss,vulnrichment,exploits,depsdev,ossindex,endoflife` | No (todas activas por defecto, ADR-013)          |
+   | `LOG_LEVEL`                                 | `info` / `warn` / `debug`                                                                | No                                               |
+   | `SESSION_SECRET`                            | cadena aleatoria larga (cifra los tokens de GitHub guardados)                            | Sí, si se activa el login                        |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | credenciales OAuth de Google (ver abajo)                                                 | No (sin ellas no aparece el botón)               |
+   | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | credenciales de la OAuth App de GitHub (ver abajo)                                       | No (sin ellas no aparece el botón)               |
+   | `PUBLIC_URL`                                | `https://<dominio>`                                                                      | No (se deduce de `RAILWAY_PUBLIC_DOMAIN`)        |
 
    `PORT` lo inyecta Railway; no hay que definirla.
 

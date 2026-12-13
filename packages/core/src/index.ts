@@ -12,7 +12,7 @@ export { OsvClient, OSV_BATCH_LIMIT } from "./sources/osv/osv-client.js";
 export { NvdClient } from "./sources/nvd/nvd-client.js";
 export { RegistryClient } from "./sources/registry/registry-client.js";
 export { fetchGithubProject, parseGithubRepo, type GithubRepoRef } from "./sources/github/github-source.js";
-export { readProjectDirectory, isManifestPath } from "./project/files.js";
+export { readProjectDirectory, isManifestPath, isProjectFile } from "./project/files.js";
 export { cvss3BaseScore } from "./analysis/cvss.js";
 export { isAffected, fixedVersions } from "./analysis/affected.js";
 export { buildRemediation, type RemediationInput } from "./analysis/remediation.js";
@@ -29,6 +29,8 @@ export {
 export { KevClient, KEV_URL } from "./sources/exploitation/kev-client.js";
 export { DepsDevClient, DEPSDEV_URL } from "./sources/depsdev/depsdev-client.js";
 export { OssIndexClient, OSSINDEX_URL, purlOf } from "./sources/ossindex/ossindex-client.js";
+export { EndOfLifeClient, ENDOFLIFE_URL } from "./sources/endoflife/endoflife-client.js";
+export { isRuntimeFile } from "./analysis/lifecycle.js";
 export { EpssClient, EPSS_URL } from "./sources/exploitation/epss-client.js";
 export { VulnrichmentClient, vulnrichmentPath } from "./sources/exploitation/vulnrichment-client.js";
 export {

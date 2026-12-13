@@ -78,6 +78,22 @@ const MANIFESTS = new Set([
 ]);
 export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/; // solo npm (aviso de NewScan)
 
+/** Archivos que solo declaran la versión del runtime (fin de soporte); copia de core/analysis/lifecycle.ts. */
+const RUNTIME_FILES = new Set([
+  ".nvmrc",
+  ".node-version",
+  ".python-version",
+  "runtime.txt",
+  ".ruby-version",
+  "global.json",
+  ".tool-versions",
+]);
+
+export function isRuntimeFile(path: string): boolean {
+  if (path.split("/").some((seg) => IGNORED.has(seg))) return false;
+  return RUNTIME_FILES.has(path.slice(path.lastIndexOf("/") + 1));
+}
+
 export function isManifestPath(path: string): boolean {
   const parts = path.split("/");
   if (parts.some((p) => IGNORED.has(p))) return false;
@@ -109,7 +125,7 @@ export async function readManifests(
   let skipped = 0;
   for (const f of Array.from(list)) {
     const path = relativePath(f);
-    if (!isManifestPath(path) || f.size > 15 * 1024 * 1024) {
+    if (!(isManifestPath(path) || isRuntimeFile(path)) || f.size > 15 * 1024 * 1024) {
       skipped++;
       continue;
     }

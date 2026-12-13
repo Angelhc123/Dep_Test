@@ -120,6 +120,53 @@ export interface DependencyGraphSource {
   dependencies(ecosystem: Ecosystem, name: string, version: string): Promise<ResolvedGraph | null>;
 }
 
+/** Ciclo de vida de una versión mayor o menor (endoflife.date). */
+export interface LifecycleRelease {
+  /** Nombre del ciclo: "3.2", "18", "1.9.3". */
+  name: string;
+  isEol: boolean;
+  /** Fecha ISO de fin de soporte (pasada o futura), si se conoce. */
+  eolFrom: string | null;
+  /** Última versión publicada del ciclo. */
+  latest?: string;
+}
+
+export interface LifecycleProduct {
+  /** Identificador en endoflife.date ("django"). */
+  id: string;
+  /** Nombre para mostrar ("Django"). */
+  label: string;
+  /** Ciclos, del más nuevo al más antiguo. */
+  releases: LifecycleRelease[];
+}
+
+/** Fin de soporte de runtimes y frameworks (endoflife.date). */
+export interface LifecycleSource {
+  /** Producto al que corresponde un Package URL ("pkg:pypi/django"), o null. */
+  productForPurl(purl: string): Promise<string | null>;
+  product(id: string): Promise<LifecycleProduct | null>;
+}
+
+/** Metadatos de una versión publicada: licencias y salud de su repositorio (deps.dev). */
+export interface PackageMetadata {
+  /** Expresiones SPDX ("MIT", "Apache-2.0 OR MIT"); vacío si se desconoce. */
+  licenses: string[];
+  /** Repositorio de origen y su OpenSSF Scorecard, si deps.dev lo conoce. */
+  scorecard?: {
+    repo: string;
+    /** Nota global 0–10. */
+    score: number;
+    date: string;
+    /** Nota del chequeo "Maintained" (0–10, -1 si no aplica). */
+    maintained?: number;
+  };
+}
+
+export interface PackageMetadataSource {
+  /** null si la fuente no conoce ese paquete o no cubre ese ecosistema. */
+  metadata(ecosystem: Ecosystem, name: string, version: string): Promise<PackageMetadata | null>;
+}
+
 export interface Cache {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string, ttlSeconds: number): Promise<void>;

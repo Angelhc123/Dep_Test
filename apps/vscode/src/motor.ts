@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
   EpssClient,
   DepsDevClient,
+  EndOfLifeClient,
   KevClient,
   OsvClient,
   readProjectDirectory,
@@ -79,6 +80,7 @@ export class Motor {
   private fuentes: ScanSources;
 
   constructor(readonly cache: CacheArchivo) {
+    const depsDev = new DepsDevClient({ cache });
     this.fuentes = {
       osv: new OsvClient({ cache }),
       registry: new RegistryClient({ cache }),
@@ -87,7 +89,9 @@ export class Motor {
       vulnrichment: new VulnrichmentClient({ cache }),
       kev: new KevClient({ cache }),
       epss: new EpssClient({ cache }),
-      graph: new DepsDevClient({ cache }),
+      graph: depsDev,
+      metadata: depsDev,
+      lifecycle: new EndOfLifeClient({ cache }),
     };
   }
 

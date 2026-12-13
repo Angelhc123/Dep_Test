@@ -144,6 +144,7 @@ describe("Trazabilidad (provenance) y estado de las fuentes", () => {
       registry: "disabled",
       depsDev: "disabled",
       ossIndex: "disabled",
+      endOfLife: "disabled",
       // Fuentes de priorización (Fase 2): sin configurar, desactivadas.
       vulnrichment: "disabled",
       kev: "disabled",

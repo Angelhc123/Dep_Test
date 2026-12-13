@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { ProjectFiles } from "../domain/types.js";
+import { isRuntimeFile } from "../analysis/lifecycle.js";
 import { ecosystemPlugins } from "../ecosystems/index.js";
 
 const IGNORED_DIRS = new Set([
@@ -43,6 +44,15 @@ export function isManifestPath(path: string): boolean {
   return ecosystemPlugins().some((p) => p.isManifest(path));
 }
 
+/**
+ * ¿Hay que leer este archivo? Manifiestos y lockfiles, más los que solo declaran la versión del
+ * runtime (.nvmrc, .python-version, global.json…), usados para el fin de soporte (Fase 7).
+ */
+export function isProjectFile(path: string): boolean {
+  if (isIgnoredPath(path)) return false;
+  return isManifestPath(path) || isRuntimeFile(path);
+}
+
 /** Lee del disco los manifiestos de un proyecto (recursivo, ignorando node_modules, venv, etc.). */
 export async function readProjectDirectory(root: string, maxFiles = 300): Promise<ProjectFiles> {
   const files: ProjectFiles = new Map();
@@ -62,7 +72,7 @@ export async function readProjectDirectory(root: string, maxFiles = 300): Promis
       }
       if (!e.isFile()) continue;
       const rel = relative(root, full).split(sep).join("/");
-      if (!isManifestPath(rel)) continue;
+      if (!isProjectFile(rel)) continue;
       if ((await stat(full)).size > MAX_FILE_BYTES) continue;
       files.set(rel, await readFile(full, "utf8"));
     }

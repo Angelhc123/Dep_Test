@@ -341,6 +341,8 @@ export class Telemetry {
     const exploits = sources.exploits;
     const graph = sources.graph;
     const oss = sources.ossIndex;
+    const lifecycle = sources.lifecycle;
+    const metadata = sources.metadata;
     return {
       osv: wrappedOsv,
       ...(nvd ? { nvd } : {}),
@@ -353,6 +355,17 @@ export class Telemetry {
         ? {
             graph: { dependencies: (e, n, v) => this.measure("deps.dev", () => graph.dependencies(e, n, v)) },
           }
+        : {}),
+      ...(lifecycle
+        ? {
+            lifecycle: {
+              productForPurl: (p) => lifecycle.productForPurl(p),
+              product: (id) => this.measure("endoflife.date", () => lifecycle.product(id)),
+            },
+          }
+        : {}),
+      ...(metadata
+        ? { metadata: { metadata: (e, n, v) => this.measure("deps.dev", () => metadata.metadata(e, n, v)) } }
         : {}),
       ...(oss
         ? {
