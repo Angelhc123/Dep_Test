@@ -4,6 +4,7 @@ import type { Dependency, Resolution } from "@depscan/core";
 const RESOLUTION_LABEL: Record<Resolution, string> = {
   lockfile: "lockfile",
   "exact-pin": "versión fija",
+  "deps-dev": "deps.dev (sin lockfile)",
   "registry-estimate": "estimada",
   unknown: "no determinable",
 };

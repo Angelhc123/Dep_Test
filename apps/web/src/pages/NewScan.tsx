@@ -62,8 +62,8 @@ export function NewScan() {
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold">Nuevo escaneo</h1>
       <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-        Analiza los manifiestos y lockfiles de proyectos JavaScript, Python, Flutter/Dart, Go, Rust, PHP,
-        Ruby, Elixir, R y Julia contra las bases públicas OSV y NVD.
+        Analiza los manifiestos y lockfiles de proyectos JavaScript, Python, Java/Kotlin/Android, .NET,
+        Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia contra las bases públicas OSV y NVD.
       </p>
 
       <div

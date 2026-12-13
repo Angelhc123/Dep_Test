@@ -2,8 +2,8 @@ import type { Dependency, ProjectFiles } from "../domain/types.js";
 import { ecosystemPlugin, ecosystemPlugins } from "../ecosystems/index.js";
 import type { DependencyBase, PendingResolution, ResolveContext } from "../ecosystems/types.js";
 import { mapLimit } from "../sources/http.js";
-import type { RegistrySource } from "../sources/ports.js";
-import { exactVersion, maxSatisfying } from "../versions/index.js";
+import type { DependencyGraphSource, RegistrySource } from "../sources/ports.js";
+import { compareVersions, exactVersion, maxSatisfying } from "../versions/index.js";
 
 export interface ResolveOptions {
   /** Si no hay lockfile, estimar la versión con el registro del ecosistema. */
@@ -11,6 +11,8 @@ export interface ResolveOptions {
   registry?: RegistrySource;
   /** Incluir devDependencies. Por defecto true. */
   includeDev?: boolean;
+  /** Transitivas de las directas sin lockfile (Maven, Gradle, sbt…) desde un grafo resuelto (deps.dev). */
+  graph?: DependencyGraphSource;
 }
 
 export interface ResolveResult {
@@ -62,6 +64,78 @@ async function estimate(pending: PendingResolution[], registry: RegistrySource, 
   });
 }
 
+/**
+ * Completa las transitivas de las directas sin lockfile con el grafo resuelto de cada una.
+ * Si dos directas traen el mismo paquete gana la versión más alta (como Gradle) y producción
+ * gana a desarrollo. Las que ya vienen de un lockfile o son directas no se tocan.
+ */
+async function expandWithGraph(roots: Dependency[], graph: DependencyGraphSource, out: ResolveResult) {
+  const known = new Set(out.dependencies.map((d) => `${d.ecosystem}:${d.sourceFile}:${d.name}`));
+  const added = new Map<string, Dependency>();
+  let failed = 0;
+  await mapLimit(
+    roots.filter((r) => r.resolved),
+    6,
+    async (root) => {
+      let g;
+      try {
+        g = await graph.dependencies(root.ecosystem, root.name, root.resolved!);
+      } catch {
+        failed++;
+        return;
+      }
+      if (!g) return;
+      // BFS desde el nodo 0 (la directa) para la cadena más corta y quién pide cada una.
+      const parent = new Map<number, { from: number; requirement: string }>();
+      const queue = [0];
+      const seen = new Set([0]);
+      for (let i = 0; i < queue.length; i++) {
+        for (const e of g.edges.filter((x) => x.from === queue[i])) {
+          if (seen.has(e.to)) continue;
+          seen.add(e.to);
+          parent.set(e.to, { from: e.from, requirement: e.requirement });
+          queue.push(e.to);
+        }
+      }
+      for (const idx of queue.slice(1)) {
+        const node = g.nodes[idx]!;
+        const chain: string[] = [];
+        for (let at: number | undefined = idx; at !== undefined && at !== 0; at = parent.get(at)?.from)
+          chain.unshift(g.nodes[at]!.name);
+        const p = parent.get(idx)!;
+        const key = `${root.ecosystem}:${root.sourceFile}:${node.name}`;
+        if (known.has(key)) continue;
+        const dep: Dependency = {
+          name: node.name,
+          ecosystem: root.ecosystem,
+          declared: "",
+          resolved: node.version,
+          resolution: "deps-dev",
+          direct: false,
+          dev: root.dev,
+          path: [root.name, ...chain],
+          sourceFile: root.sourceFile,
+          requiredBy: { name: g.nodes[p.from]!.name, range: p.requirement },
+          note: "transitiva según el grafo resuelto de deps.dev (sin lockfile)",
+        };
+        const prev = added.get(key);
+        const better =
+          !prev ||
+          (prev.dev && !dep.dev) ||
+          (prev.dev === dep.dev && compareVersions(dep.ecosystem, dep.resolved!, prev.resolved!) > 0);
+        if (better) added.set(key, dep);
+      }
+    },
+  );
+  out.dependencies.push(...[...added.values()].sort((a, b) => a.name.localeCompare(b.name)));
+  if (added.size)
+    out.warnings.push(
+      `${added.size} transitiva(s) obtenidas de deps.dev porque no hay lockfile: pueden diferir de lo que resuelva tu herramienta de build`,
+    );
+  if (failed)
+    out.warnings.push(`deps.dev no respondió para ${failed} dependencia(s): sus transitivas no se analizan`);
+}
+
 /** Detecta los manifiestos de un proyecto y obtiene la lista de dependencias con su versión. */
 export async function resolveProject(files: ProjectFiles, opts: ResolveOptions = {}): Promise<ResolveResult> {
   const out: ResolveResult = { dependencies: [], manifests: [], warnings: [] };
@@ -72,6 +146,7 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
     includeDev: opts.includeDev ?? true,
     out,
     pending,
+    expand: [],
     unresolved: (base, range, reason) => unresolved(base, range, reason, pending),
   };
 
@@ -79,10 +154,11 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
   for (const plugin of ecosystemPlugins()) plugin.resolve(ctx);
 
   if (pending.length && opts.estimate && opts.registry) await estimate(pending, opts.registry, out.warnings);
+  if (ctx.expand.length && opts.graph) await expandWithGraph(ctx.expand, opts.graph, out);
 
   if (!out.manifests.length) {
     out.warnings.push(
-      "no se encontraron manifiestos compatibles (package.json y lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, pubspec.yaml, go.mod, Cargo.toml, composer.json, Gemfile, mix.exs, DESCRIPTION/renv.lock o Project.toml)",
+      "no se encontraron manifiestos compatibles (package.json y lockfiles de npm/yarn/pnpm/bun, requirements.txt, pyproject.toml, Pipfile, pubspec.yaml, go.mod, Cargo.toml, composer.json, Gemfile, mix.exs, DESCRIPTION/renv.lock, Project.toml, pom.xml, build.gradle(.kts), build.sbt, deps.edn, project.clj, *.csproj o packages.config)",
     );
   }
   return out;

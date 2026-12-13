@@ -44,7 +44,7 @@ function summaryRow(f: Finding): string {
   return `<tr>
     <td><span class="dot ${f.risk}"></span></td>
     <td><a href="#${anchor(f)}"><strong>${esc(d.name)}</strong></a><div class="muted">${esc(d.ecosystem)} · ${esc(d.sourceFile)}</div></td>
-    <td><code>${esc(d.resolved)}</code>${d.resolution === "registry-estimate" ? '<div class="warn">estimada</div>' : ""}</td>
+    <td><code>${esc(d.resolved)}</code>${d.resolution === "registry-estimate" ? '<div class="warn">estimada</div>' : d.resolution === "deps-dev" ? '<div class="warn">según deps.dev</div>' : ""}</td>
     <td>${d.direct ? "Directa" : "Transitiva"}${d.dev ? ' <span class="tag">dev</span>' : ""}</td>
     <td><span class="sev ${f.maxSeverity}">${SEV_LABEL[f.maxSeverity]}</span> ${f.vulnerabilities.length} falla(s)</td>
     <td>${fixCell(f)}</td>

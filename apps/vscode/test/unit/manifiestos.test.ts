@@ -235,3 +235,21 @@ describe("Fase 4: Flutter, Go, Rust, PHP, Ruby, Elixir, R y Julia", () => {
     expect(ubicarDependencia("mix.exs", '[{:plug, "~> 1.14"}]', "plug")?.line).toBe(0);
   });
 });
+
+describe("Fase 5: Maven, Gradle y NuGet", () => {
+  it("reconoce sus manifiestos y ubica el paquete", () => {
+    for (const f of [
+      "pom.xml",
+      "app/build.gradle.kts",
+      "gradle/libs.versions.toml",
+      "Api/Api.csproj",
+      "packages.lock.json",
+    ])
+      expect(esManifiesto(f), f).toBe(true);
+    const kts = 'dependencies {\n    implementation("com.squareup.okhttp3:okhttp:3.12.0")\n}\n';
+    expect(ubicarDependencia("build.gradle.kts", kts, "com.squareup.okhttp3:okhttp")?.line).toBe(1);
+    const csproj =
+      '<ItemGroup>\n  <PackageReference Include="Newtonsoft.Json" Version="12.0.1" />\n</ItemGroup>';
+    expect(ubicarDependencia("App.csproj", csproj, "Newtonsoft.Json")?.line).toBe(1);
+  });
+});

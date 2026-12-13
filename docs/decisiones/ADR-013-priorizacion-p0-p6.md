@@ -23,18 +23,19 @@ Además, desde 2024 NVD acumula retraso y muchas CVE recientes no tienen CVSS of
    dato de NVD, y el CWE del aviso original siempre gana. Cada dato guarda su origen en `provenance`.
 3. **Prioridad por falla** (`analysis/priority.ts`), con orden fijo:
 
-   | Prioridad | Condición | Semáforo |
-   |---|---|---|
-   | P0 | Paquete malicioso (`MAL-`) | rojo |
-   | P1 | En CISA KEV | rojo |
-   | P2 | Crítica/alta **y** (exploit público **o** EPSS ≥ 10 %) | rojo |
-   | P3 | Crítica/alta | rojo |
-   | P4 | Media **y** (exploit público **o** EPSS ≥ 10 %) | rojo |
-   | P5 | Media o desconocida | amarillo |
-   | P6 | Baja | verde |
+   | Prioridad | Condición                                              | Semáforo |
+   | --------- | ------------------------------------------------------ | -------- |
+   | P0        | Paquete malicioso (`MAL-`)                             | rojo     |
+   | P1        | En CISA KEV                                            | rojo     |
+   | P2        | Crítica/alta **y** (exploit público **o** EPSS ≥ 10 %) | rojo     |
+   | P3        | Crítica/alta                                           | rojo     |
+   | P4        | Media **y** (exploit público **o** EPSS ≥ 10 %)        | rojo     |
+   | P5        | Media o desconocida                                    | amarillo |
+   | P6        | Baja                                                   | verde    |
 
    El hallazgo toma la prioridad más urgente de sus fallas, y el reporte la más urgente de sus hallazgos. El orden de
    los hallazgos es: prioridad, severidad, directas primero, EPSS, CVSS y nombre.
+
 4. **Umbral de EPSS = 10 %** (`DEFAULT_EPSS_THRESHOLD`, configurable con `epssThreshold`). Una CVE con EPSS ≥ 10 %
    está, según la documentación de FIRST, en torno al 5 % de las CVE con más probabilidad de explotarse; es un corte
    habitual para separar lo explotable del ruido.

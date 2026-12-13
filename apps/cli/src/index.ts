@@ -6,6 +6,7 @@ import {
   EpssClient,
   ExploitsClient,
   fetchGithubProject,
+  DepsDevClient,
   KevClient,
   MemoryCache,
   NvdClient,
@@ -24,7 +25,7 @@ import {
   VulnrichmentClient,
 } from "@depscan/core";
 
-const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia)
+const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia)
 
 Uso:
   depscan [carpeta]                 Escanea una carpeta local (por defecto la actual)
@@ -38,6 +39,7 @@ Opciones:
       --nvd                         Enriquece con NVD (usa NVD_API_KEY si existe)
       --exploits                    Busca exploits públicos (Metasploit, Exploit-DB; descarga ~22 MB)
       --no-priority                 No consulta CISA KEV, EPSS ni Vulnrichment (sin red adicional)
+      --no-depsdev                  Sin lockfile de Maven/Gradle, no pide las transitivas a deps.dev
       --no-dev                      Ignora devDependencies
       --no-remediation              No calcula versiones seguras ni mitigaciones (más rápido)
       --no-color                    Salida sin colores
@@ -59,6 +61,7 @@ async function main(): Promise<number> {
       nvd: { type: "boolean", default: false },
       exploits: { type: "boolean", default: false },
       "no-priority": { type: "boolean", default: false },
+      "no-depsdev": { type: "boolean", default: false },
       "no-dev": { type: "boolean", default: false },
       "no-remediation": { type: "boolean", default: false },
       "no-color": { type: "boolean", default: false },
@@ -107,6 +110,7 @@ async function main(): Promise<number> {
             epss: new EpssClient({ cache }),
           }),
       ...(values.exploits ? { exploits: new ExploitsClient({ cache }) } : {}),
+      ...(values["no-depsdev"] ? {} : { graph: new DepsDevClient({ cache }) }),
     },
     {
       target,

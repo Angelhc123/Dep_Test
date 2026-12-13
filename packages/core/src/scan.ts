@@ -24,6 +24,7 @@ import { mapLimit } from "./sources/http.js";
 import type {
   CveEnricher,
   CveInfo,
+  DependencyGraphSource,
   EpssSource,
   ExploitSource,
   KevSource,
@@ -53,6 +54,8 @@ export interface ScanSources {
   kev?: KevSource;
   epss?: EpssSource;
   exploits?: ExploitSource;
+  /** Transitivas sin lockfile (Maven, Gradle, sbt…) desde un grafo resuelto (deps.dev). */
+  graph?: DependencyGraphSource;
 }
 
 export interface ScanOptions {
@@ -93,12 +96,18 @@ export async function scanProject(
     estimate: opts.estimate,
     registry: sources.registry,
     includeDev: opts.includeDev,
+    graph: sources.graph,
   });
   const warnings = [...resolved.warnings];
   const sourcesStatus: Record<string, SourceStatus> = {
     osv: "ok",
     nvd: opts.enrichNvd && sources.nvd ? "ok" : "disabled",
     registry: sources.registry ? "ok" : "disabled",
+    depsDev: !sources.graph
+      ? "disabled"
+      : resolved.warnings.some((w) => w.startsWith("deps.dev no respondió"))
+        ? "partial"
+        : "ok",
   };
   const prioritize = opts.prioritize !== false;
   for (const k of ["vulnrichment", "kev", "epss", "exploits"] as const)

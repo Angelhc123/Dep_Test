@@ -339,6 +339,7 @@ export class Telemetry {
     const kev = sources.kev;
     const epss = sources.epss;
     const exploits = sources.exploits;
+    const graph = sources.graph;
     return {
       osv: wrappedOsv,
       ...(nvd ? { nvd } : {}),
@@ -347,6 +348,11 @@ export class Telemetry {
       ...(kev ? { kev: { lookup: (c) => this.measure("kev", () => kev.lookup(c)) } } : {}),
       ...(epss ? { epss: { scores: (c) => this.measure("epss", () => epss.scores(c)) } } : {}),
       ...(exploits ? { exploits: { find: (c) => this.measure("exploits", () => exploits.find(c)) } } : {}),
+      ...(graph
+        ? {
+            graph: { dependencies: (e, n, v) => this.measure("deps.dev", () => graph.dependencies(e, n, v)) },
+          }
+        : {}),
     };
   }
 

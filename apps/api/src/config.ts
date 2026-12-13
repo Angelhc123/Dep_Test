@@ -11,7 +11,7 @@ export interface Config {
   /** Carpeta persistente (en Railway: el volumen montado, p. ej. /data). ":memory:" para pruebas. */
   dataDir: string;
   nvdApiKey?: string;
-  /** Fuentes de priorización desactivadas (SOURCES_OFF=kev,epss,vulnrichment,exploits). */
+  /** Fuentes opcionales desactivadas (SOURCES_OFF=kev,epss,vulnrichment,exploits,depsdev). */
   sourcesOff: string[];
   /** Token de servidor para repos públicos (opcional). Los usuarios conectados usan el suyo. */
   githubToken?: string;

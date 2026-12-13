@@ -92,14 +92,76 @@ export function compareGeneric(a: string, b: string): number {
   return 0;
 }
 
+// ---------- Maven (ComparableVersion) ----------
+
+/** Orden de los calificadores de Maven; los desconocidos van después de "sp", en orden alfabético. */
+const MAVEN_QUALIFIERS: Record<string, number> = {
+  alpha: 1,
+  a: 1,
+  beta: 2,
+  b: 2,
+  milestone: 3,
+  m: 3,
+  rc: 4,
+  cr: 4,
+  preview: 4,
+  snapshot: 5,
+  "": 6,
+  ga: 6,
+  final: 6,
+  release: 6,
+  sp: 7,
+};
+
+function mavenTokens(v: string): Token[] {
+  const out: Token[] = [];
+  for (const m of v
+    .trim()
+    .toLowerCase()
+    .matchAll(/\d+|[a-z]+/g))
+    out.push(/^\d/.test(m[0]) ? Number(m[0]) : m[0]);
+  // "1.0.0" = "1": se quitan los ceros y calificadores de versión final al final.
+  while (out.length > 1 && (out.at(-1) === 0 || MAVEN_QUALIFIERS[out.at(-1) as string] === 6)) out.pop();
+  return out;
+}
+
+const qualifierRank = (q: string) => MAVEN_QUALIFIERS[q] ?? 8;
+
+export function compareMaven(a: string, b: string): number {
+  const x = mavenTokens(a);
+  const y = mavenTokens(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const p = x[i] ?? (typeof y[i] === "number" ? 0 : "");
+    const q = y[i] ?? (typeof x[i] === "number" ? 0 : "");
+    if (typeof p === "number" && typeof q === "number") {
+      if (p !== q) return Math.sign(p - q);
+    } else if (typeof p === "number")
+      return 1; // 1.1 > 1-alpha
+    else if (typeof q === "number") return -1;
+    else {
+      const d = qualifierRank(p) - qualifierRank(q);
+      if (d) return Math.sign(d);
+      if (p !== q) return p < q ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
+export const isMavenVersion = (v: string) => /^\d[0-9A-Za-z.+_-]*$/.test(v.trim());
+export const isStableMaven = (v: string) =>
+  isMavenVersion(v) && mavenTokens(v).every((t) => typeof t === "number" || qualifierRank(t) >= 6);
+
 // ---------- rangos ----------
 
 export interface DialectOptions {
   compare: (a: string, b: string) => number;
   isValid: (v: string) => boolean;
   isStable: (v: string) => boolean;
-  /** Versión sola ("1.2"): exacta (Pub, Composer, RubyGems, CRAN) o como ^ (Cargo, Julia). */
-  bare: "exact" | "caret";
+  /**
+   * Versión sola ("1.2"): exacta (Pub, Composer, RubyGems, CRAN, Maven), como ^ (Cargo, Julia)
+   * o mínima, ">= 1.2" (NuGet).
+   */
+  bare: "exact" | "caret" | "minimum";
   /** "~1.2": como npm (<1.3) o pesimista de Composer (<2.0). */
   tilde: "npm" | "pessimistic";
   /** La coma separa alternativas (Julia) o condiciones que deben cumplirse todas (Cargo, Ruby). */
@@ -169,12 +231,32 @@ function comparator(raw: string, o: DialectOptions): Check | null {
         ? pessimistic()
         : between(ver, bump(parts, Math.min(1, parts.length - 1)));
     default:
-      return o.bare === "caret" ? caret() : (v) => o.compare(v, ver) === 0;
+      return o.bare === "caret" ? caret() : o.bare === "minimum" ? ge(ver) : (v) => o.compare(v, ver) === 0;
   }
+}
+
+/** Notación de intervalos de Maven y NuGet: "[1.0,2.0)", "[1.2]", "(,1.0]", "[1,2),[3,)". */
+function parseIntervals(range: string, o: DialectOptions): Check[][] | null {
+  const out: Check[][] = [];
+  for (const m of range.matchAll(/([[(])\s*([^,\])]*?)\s*(?:,\s*([^\])]*?)\s*)?([\])])/g)) {
+    const [, open, lo, hi, close] = m;
+    const single = !m[0].includes(",");
+    const checks: Check[] = [];
+    if (single) {
+      if (!lo) return null;
+      checks.push((v) => o.compare(v, lo) === 0);
+    } else {
+      if (lo) checks.push(open === "[" ? (v) => o.compare(v, lo) >= 0 : (v) => o.compare(v, lo) > 0);
+      if (hi) checks.push(close === "]" ? (v) => o.compare(v, hi) <= 0 : (v) => o.compare(v, hi) < 0);
+    }
+    out.push(checks);
+  }
+  return out.length ? out : null;
 }
 
 /** Interpreta un rango en una lista de alternativas, cada una con condiciones a cumplir. */
 export function parseDialectRange(range: string, o: DialectOptions): Check[][] | null {
+  if (/^\s*[[(]/.test(range)) return parseIntervals(range, o);
   const norm = range
     .trim()
     .replace(/\s+or\s+/gi, "||")
@@ -223,6 +305,8 @@ export function dialectScheme(o: DialectOptions): VersionScheme {
         .sort(o.compare)
         .at(-1) ?? null,
     exact: (range) => {
+      const single = /^\s*\[\s*([^,\]]+?)\s*\]\s*$/.exec(range); // [1.2.3]
+      if (single) return o.isValid(single[1]!) ? single[1]! : null;
       const s = range.trim().replace(/^(==|=)\s*/, "");
       const explicit = /^(==|=)/.test(range.trim());
       if (!o.isValid(s)) return null;

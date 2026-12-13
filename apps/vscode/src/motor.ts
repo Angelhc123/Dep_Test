@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   EpssClient,
+  DepsDevClient,
   KevClient,
   OsvClient,
   readProjectDirectory,
@@ -86,6 +87,7 @@ export class Motor {
       vulnrichment: new VulnrichmentClient({ cache }),
       kev: new KevClient({ cache }),
       epss: new EpssClient({ cache }),
+      graph: new DepsDevClient({ cache }),
     };
   }
 

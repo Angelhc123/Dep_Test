@@ -4,7 +4,10 @@ Lee los manifiestos y lockfiles de un proyecto — JavaScript: `package.json` co
 (v1 y Berry), `pnpm-lock.yaml` o `bun.lock`; Python: `requirements*.txt`, `pyproject.toml` (PEP 621, Poetry, PDM, uv),
 `Pipfile`, `poetry.lock`, `uv.lock`, `pdm.lock` o `Pipfile.lock`; además Flutter/Dart (`pubspec.lock`), Go
 (`go.mod`), Rust (`Cargo.lock`), PHP (`composer.lock`), Ruby (`Gemfile.lock`), Elixir/Erlang (`mix.lock`), R
-(`renv.lock`) y Julia (`Manifest.toml`) —, obtiene la **versión
+(`renv.lock`), Julia (`Manifest.toml`), Java/Kotlin/Android/Scala/Clojure (`pom.xml`, `build.gradle(.kts)`,
+`libs.versions.toml`, `gradle.lockfile`, `build.sbt`, `deps.edn`, `project.clj`; sin lockfile, las transitivas
+vienen de **deps.dev**) y .NET (`*.csproj`, `Directory.Packages.props`, `packages.lock.json`, `packages.config`) —,
+obtiene la **versión
 exacta** de cada dependencia directa y transitiva, la cruza con **OSV** (y opcionalmente **NVD**) y aplica lógica propia:
 deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura con aviso de salto mayor y semáforo de riesgo.
 

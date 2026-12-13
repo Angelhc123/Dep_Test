@@ -17,6 +17,11 @@ const SELECTOR: vscode.DocumentSelector = [
     pattern:
       "**/{pubspec.yaml,pubspec.lock,go.mod,Cargo.toml,Cargo.lock,composer.json,composer.lock,Gemfile,Gemfile.lock,mix.exs,mix.lock,DESCRIPTION,renv.lock,Project.toml,Manifest.toml}",
   },
+  {
+    scheme: "file",
+    pattern:
+      "**/{pom.xml,build.gradle,build.gradle.kts,gradle.lockfile,libs.versions.toml,build.sbt,deps.edn,project.clj,packages.lock.json,packages.config,Directory.Packages.props,*.csproj,*.fsproj,*.vbproj}",
+  },
 ];
 
 const ICONO_SEV: Record<string, string> = {

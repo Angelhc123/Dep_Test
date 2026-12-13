@@ -1,13 +1,24 @@
 /** Ecosistemas soportados (nombres tal como los usa OSV). */
 export type Ecosystem =
-  "npm" | "PyPI" | "Pub" | "Go" | "crates.io" | "Packagist" | "RubyGems" | "Hex" | "CRAN" | "Julia";
+  | "npm"
+  | "PyPI"
+  | "Pub"
+  | "Go"
+  | "crates.io"
+  | "Packagist"
+  | "RubyGems"
+  | "Hex"
+  | "CRAN"
+  | "Julia"
+  | "Maven"
+  | "NuGet";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 
 export type Risk = "red" | "yellow" | "green";
 
 /** Cómo se obtuvo la versión exacta de una dependencia. */
-export type Resolution = "lockfile" | "exact-pin" | "registry-estimate" | "unknown";
+export type Resolution = "lockfile" | "exact-pin" | "deps-dev" | "registry-estimate" | "unknown";
 
 /** Archivos de un proyecto: ruta relativa (con "/") → contenido. */
 export type ProjectFiles = Map<string, string>;
@@ -179,7 +190,7 @@ export interface Remediation {
   /** Fragmento a pegar en el manifiesto (overrides de npm, constraints de pip…). */
   snippet?: {
     file: string;
-    language: "json" | "text" | "yaml" | "toml" | "ruby" | "elixir";
+    language: "json" | "text" | "yaml" | "toml" | "ruby" | "elixir" | "xml" | "kotlin" | "scala" | "clojure";
     content: string;
     note: string;
   };

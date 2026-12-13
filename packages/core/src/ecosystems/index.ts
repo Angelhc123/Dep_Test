@@ -9,6 +9,7 @@ import {
   pubPlugin,
   rubygemsPlugin,
 } from "./langs.js";
+import { mavenPlugin, nugetPlugin } from "./jvm.js";
 import { npmPlugin } from "./npm.js";
 import { pypiPlugin } from "./pypi.js";
 import type { EcosystemPlugin } from "./types.js";
@@ -30,6 +31,8 @@ const PLUGINS: Record<Ecosystem, EcosystemPlugin> = {
   Hex: hexPlugin,
   CRAN: cranPlugin,
   Julia: juliaPlugin,
+  Maven: mavenPlugin,
+  NuGet: nugetPlugin,
 };
 
 export function ecosystemPlugin(ecosystem: Ecosystem): EcosystemPlugin {

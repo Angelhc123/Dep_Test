@@ -176,6 +176,9 @@ export function FindingsTable({
                     {d.resolution === "registry-estimate" && (
                       <div className="text-xs font-semibold text-amber-600">estimada</div>
                     )}
+                    {d.resolution === "deps-dev" && (
+                      <div className="text-xs font-semibold text-amber-600">según deps.dev</div>
+                    )}
                   </td>
                   <td className="p-3">
                     {d.direct ? "Directa" : "Transitiva"}

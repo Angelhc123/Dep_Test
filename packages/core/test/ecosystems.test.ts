@@ -39,6 +39,8 @@ describe("Registro de plugins de ecosistema", () => {
       "Hex",
       "CRAN",
       "Julia",
+      "Maven",
+      "NuGet",
     ]);
     for (const p of plugins) {
       expect(ecosystemPlugin(p.id)).toBe(p);
@@ -48,8 +50,8 @@ describe("Registro de plugins de ecosistema", () => {
   });
 
   it("falla de forma explícita con un ecosistema desconocido", () => {
-    expect(() => ecosystemPlugin("Maven" as Dependency["ecosystem"])).toThrow(/no soportado/);
-    expect(pluginByOsvName("Maven")).toBeUndefined();
+    expect(() => ecosystemPlugin("Inventado" as Dependency["ecosystem"])).toThrow(/no soportado/);
+    expect(pluginByOsvName("Inventado")).toBeUndefined();
   });
 
   it("cada manifiesto lo reconoce exactamente un plugin", () => {
@@ -135,6 +137,7 @@ describe("Trazabilidad (provenance) y estado de las fuentes", () => {
       osv: "ok",
       nvd: "disabled",
       registry: "disabled",
+      depsDev: "disabled",
       // Fuentes de priorización (Fase 2): sin configurar, desactivadas.
       vulnrichment: "disabled",
       kev: "disabled",

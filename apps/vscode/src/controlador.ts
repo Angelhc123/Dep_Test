@@ -248,6 +248,7 @@ const MANIFIESTO_DE_LOCK: [string, string][] = [
   ["mix.lock", "mix.exs"],
   ["renv.lock", "DESCRIPTION"],
   ["Manifest.toml", "Project.toml"],
+  ["gradle.lockfile", "build.gradle.kts"],
 ];
 
 /**

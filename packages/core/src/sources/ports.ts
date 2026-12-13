@@ -99,6 +99,27 @@ export interface RegistrySource {
   packageInfo?(ecosystem: Ecosystem, name: string): Promise<PackageInfo | null>;
 }
 
+/** Un paquete del grafo resuelto (deps.dev). El índice 0 es el propio paquete consultado. */
+export interface GraphNodeInfo {
+  name: string;
+  version: string;
+}
+
+export interface ResolvedGraph {
+  nodes: GraphNodeInfo[];
+  /** Aristas por índice de nodo, con el requisito que declaró el padre. */
+  edges: { from: number; to: number; requirement: string }[];
+}
+
+/**
+ * Grafo de dependencias ya resuelto de un paquete publicado (docs/PLAN_AMPLIACION.md §7,
+ * fuente deps.dev). Sirve para conocer las transitivas cuando no hay lockfile (Maven, Gradle…).
+ */
+export interface DependencyGraphSource {
+  /** null si la fuente no conoce ese paquete o no resuelve ese ecosistema. */
+  dependencies(ecosystem: Ecosystem, name: string, version: string): Promise<ResolvedGraph | null>;
+}
+
 export interface Cache {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string, ttlSeconds: number): Promise<void>;

@@ -40,6 +40,11 @@ export interface ResolveContext {
   out: ResolveOutput;
   pending: PendingResolution[];
   /**
+   * Directas sin lockfile cuyas transitivas se piden a una fuente de grafos (deps.dev).
+   * El plugin las agrega aquí además de a `out.dependencies`.
+   */
+  expand: Dependency[];
+  /**
    * Crea una dependencia sin lockfile: si el rango fija una versión exacta la usa
    * ("exact-pin"); si no, la deja pendiente de estimación. `reason` (no null) indica que
    * no se puede resolver con el registro (git, URL, ruta local…).

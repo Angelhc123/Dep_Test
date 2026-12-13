@@ -9,6 +9,7 @@ import {
   ExploitsClient,
   fetchGithubProject,
   isManifestPath,
+  DepsDevClient,
   KevClient,
   NvdClient,
   OsvClient,
@@ -140,6 +141,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(off("kev") ? {} : { kev: new KevClient({ cache }) }),
       ...(off("epss") ? {} : { epss: new EpssClient({ cache }) }),
       ...(off("exploits") ? {} : { exploits: new ExploitsClient({ cache }) }),
+      // Transitivas de Maven/Gradle sin lockfile (Fase 5).
+      ...(off("depsdev") ? {} : { graph: new DepsDevClient({ cache }) }),
     },
   );
   const vulnSource: VulnSource = deps.sources?.osv ?? osv;

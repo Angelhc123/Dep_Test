@@ -54,6 +54,18 @@ const MANIFESTS = new Set([
   "manifest.toml",
   "juliaproject.toml",
   "juliamanifest.toml",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "gradle.lockfile",
+  "gradle.properties",
+  "libs.versions.toml",
+  "build.sbt",
+  "deps.edn",
+  "project.clj",
+  "packages.lock.json",
+  "packages.config",
+  "directory.packages.props",
 ]);
 export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/; // solo npm (aviso de NewScan)
 
@@ -61,7 +73,7 @@ export function isManifestPath(path: string): boolean {
   const parts = path.split("/");
   if (parts.some((p) => IGNORED.has(p))) return false;
   const name = parts.at(-1)!.toLowerCase();
-  if (MANIFESTS.has(name)) return true;
+  if (MANIFESTS.has(name) || /\.(cs|fs|vb)proj$/.test(name)) return true;
   return (
     name.endsWith(".txt") && (name.includes("requirements") || parts.slice(0, -1).includes("requirements"))
   );

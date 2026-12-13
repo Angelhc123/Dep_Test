@@ -6,7 +6,7 @@
 ## Contexto
 
 El reto de la unidad pedía integrar la aplicación con otras tres aplicaciones, o crear un plugin de VS Code junto con
-*skills* y un agente. Se eligió la segunda opción: llevar DepScan al editor donde el desarrollador escribe el código,
+_skills_ y un agente. Se eligió la segunda opción: llevar DepScan al editor donde el desarrollador escribe el código,
 sin duplicar la lógica de análisis que ya existe en `packages/core`.
 
 ## Decisión
@@ -16,8 +16,8 @@ sin duplicar la lógica de análisis que ya existe en `packages/core`.
 - `controlador.ts` escanea el workspace y publica diagnósticos, barra de estado y panel lateral; `proveedores.ts`
   ofrece el hover y el Quick Fix a la versión segura verificada; `motor.ts` mantiene una caché persistente en
   `globalStorage`.
-- Tres *skills* (*Language Model Tools*) exponen el motor a la IA del editor: `depscan_scan`, `depscan_vulnerability`
-  y `depscan_fix`. El agente `@depscan` (`agente.ts`) usa un bucle de *tool calling*: el modelo decide qué skill
+- Tres _skills_ (_Language Model Tools_) exponen el motor a la IA del editor: `depscan_scan`, `depscan_vulnerability`
+  y `depscan_fix`. El agente `@depscan` (`agente.ts`) usa un bucle de _tool calling_: el modelo decide qué skill
   invocar, la extensión la ejecuta sobre el proyecto real y le devuelve el resultado, sin inventar CVE ni versiones
   (RNF-12).
 - El `.vsix` se genera y publica solo en cada push, en GitHub Pages.
