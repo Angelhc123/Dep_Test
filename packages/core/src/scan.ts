@@ -1,5 +1,6 @@
 import {
   applyNvd,
+  applyVulnrichment,
   buildFinding,
   dedupe,
   normalizeVulnerability,
@@ -23,6 +24,9 @@ import { mapLimit } from "./sources/http.js";
 import type {
   CveEnricher,
   CveInfo,
+  EpssSource,
+  ExploitSource,
+  KevSource,
   OsvVulnerability,
   PackageQuery,
   RegistrySource,
@@ -31,6 +35,11 @@ import type {
 
 export const SCANNER_VERSION = "0.1.0";
 
+/** Fallas únicas (por ID) que cumplen la condición. */
+function countUnique(findings: Finding[], test: (v: Finding["vulnerabilities"][number]) => boolean): number {
+  return new Set(findings.flatMap((f) => f.vulnerabilities.filter(test).map((v) => v.id))).size;
+}
+
 /** Máximo de paquetes cuyo estado se revisa en el registro por escaneo (directas primero). */
 export const MAX_HEALTH_PACKAGES = 400;
 
@@ -38,6 +47,12 @@ export interface ScanSources {
   osv: VulnSource;
   nvd?: CveEnricher;
   registry?: RegistrySource;
+  /** Respaldo de NVD (CISA Vulnrichment): CVSS y CWE de CVE que NVD no analizó. */
+  vulnrichment?: CveEnricher;
+  /** Priorización (docs/PLAN_AMPLIACION.md §9): cada una es opcional y puede fallar sin romper el escaneo. */
+  kev?: KevSource;
+  epss?: EpssSource;
+  exploits?: ExploitSource;
 }
 
 export interface ScanOptions {
@@ -51,6 +66,10 @@ export interface ScanOptions {
   remediation?: boolean;
   /** Revisar en el registro si la versión instalada está deprecada o retirada (por defecto true). */
   health?: boolean;
+  /** Consultar KEV, EPSS, exploits y Vulnrichment si hay fuentes (por defecto true). */
+  prioritize?: boolean;
+  /** Umbral de EPSS para considerar explotable una falla (por defecto 0.1 = 10 %). */
+  epssThreshold?: number;
   /** Avance para la interfaz: etapa y porcentaje aproximado. */
   onProgress?: (stage: string, percent: number) => void;
 }
@@ -81,6 +100,9 @@ export async function scanProject(
     nvd: opts.enrichNvd && sources.nvd ? "ok" : "disabled",
     registry: sources.registry ? "ok" : "disabled",
   };
+  const prioritize = opts.prioritize !== false;
+  for (const k of ["vulnrichment", "kev", "epss", "exploits"] as const)
+    sourcesStatus[k] = prioritize && sources[k] ? "ok" : "disabled";
   const deps = resolved.dependencies;
 
   // 1 consulta por name@version único, aunque aparezca en varios manifiestos.
@@ -144,8 +166,80 @@ export async function scanProject(
     }
   }
 
+  const allItems = [...perDep.values()].flat();
+  // Todas las CVE de cada falla (el ID canónico puede ser un GHSA o un MAL-).
+  const cvesOf = (aliases: string[]) => aliases.filter((a) => a.startsWith("CVE-"));
+  if (
+    prioritize &&
+    (sources.vulnrichment || sources.kev || sources.epss || sources.exploits) &&
+    allItems.length
+  ) {
+    progress("Priorizando (KEV, EPSS, exploits)", 70);
+    const cves = [...new Set(allItems.flatMap((i) => cvesOf(i.vuln.aliases)))];
+    const fail = (name: string, part: number, total: number) => {
+      if (!part) return;
+      sourcesStatus[name] = part >= total ? "unavailable" : "partial";
+      warnings.push(`${name}: sin datos para ${part} de ${total} CVE (servicio no disponible)`);
+    };
+
+    // Vulnrichment solo donde NVD no dio CVSS (respaldo, §5).
+    if (sources.vulnrichment) {
+      const targets = [
+        ...new Set(
+          allItems
+            .filter((i) => i.vuln.severitySource !== "nvd")
+            .flatMap((i) => cvesOf(i.vuln.aliases).slice(0, 1)),
+        ),
+      ];
+      const info = new Map<string, CveInfo | null>();
+      let failed = 0;
+      await mapLimit(targets, 6, async (id) => {
+        try {
+          info.set(id, await sources.vulnrichment!.getCve(id));
+        } catch {
+          failed++;
+        }
+      });
+      fail("vulnrichment", failed, targets.length);
+      for (const it of allItems) {
+        const id = cvesOf(it.vuln.aliases)[0];
+        if (id) it.vuln = applyVulnrichment(it.vuln, info.get(id));
+      }
+    }
+
+    const [kev, epss, exploits] = await Promise.all([
+      sources.kev?.lookup(cves).catch(() => (fail("kev", 1, 1), null)),
+      sources.epss?.scores(cves).catch(() => (fail("epss", 1, 1), null)),
+      sources.exploits?.find(cves).catch(() => (fail("exploits", 1, 1), null)),
+    ]);
+    for (const it of allItems) {
+      const ids = cvesOf(it.vuln.aliases);
+      const k = ids.map((id) => kev?.get(id)).find(Boolean);
+      // Con varias CVE en la misma falla, la puntuación EPSS más alta.
+      const e = ids
+        .map((id) => epss?.get(id))
+        .filter((x) => x !== undefined)
+        .sort((a, b) => b.score - a.score)[0];
+      const x = [...new Map(ids.flatMap((id) => exploits?.get(id) ?? []).map((r) => [r.url, r])).values()];
+      it.vuln = {
+        ...it.vuln,
+        ...(k ? { kev: k } : {}),
+        ...(e ? { epss: e } : {}),
+        ...(x.length ? { exploits: x } : {}),
+        provenance: {
+          ...it.vuln.provenance,
+          ...(k ? { kev: "cisa-kev" } : {}),
+          ...(e ? { epss: "first-epss" } : {}),
+          ...(x.length ? { exploits: x[0]!.source } : {}),
+        },
+      };
+    }
+  }
+
   progress("Analizando resultados", 75);
-  const findings: Finding[] = sortFindings([...perDep.entries()].map(([d, items]) => buildFinding(d, items)));
+  const findings: Finding[] = sortFindings(
+    [...perDep.entries()].map(([d, items]) => buildFinding(d, items, opts.epssThreshold)),
+  );
 
   if (opts.remediation !== false && findings.length) {
     progress(`Calculando soluciones para ${findings.length} paquetes`, 85);
@@ -220,7 +314,14 @@ export async function scanProject(
     scannerVersion: SCANNER_VERSION,
     target: opts.target,
     manifests: resolved.manifests,
-    summary: { ...summarize(deps, findings), alerts: alerts.length },
+    summary: {
+      ...summarize(deps, findings),
+      alerts: alerts.length,
+      ...(sourcesStatus.kev !== "disabled" ? { kev: countUnique(findings, (v) => Boolean(v.kev)) } : {}),
+      ...(sourcesStatus.exploits !== "disabled"
+        ? { exploits: countUnique(findings, (v) => Boolean(v.exploits?.length)) }
+        : {}),
+    },
     findings,
     dependencies: deps,
     warnings,

@@ -5,8 +5,11 @@ import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import {
+  EpssClient,
+  ExploitsClient,
   fetchGithubProject,
   isManifestPath,
+  KevClient,
   NvdClient,
   OsvClient,
   parseGithubRepo,
@@ -18,6 +21,7 @@ import {
   type ScanSources,
   type ScanTarget,
   type VulnSource,
+  VulnrichmentClient,
 } from "@depscan/core";
 import { randomToken, TokenCipher } from "./auth/crypto.js";
 import { ensureSession, githubTokenOf, ownerKey, registerAuth, type AuthContext } from "./auth/routes.js";
@@ -124,12 +128,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const telemetry = new Telemetry(SCANNER_VERSION);
   const cache = telemetry.instrumentCache(db.cache());
   const osv = new OsvClient({ cache });
+  const off = (name: string) => config.sourcesOff.includes(name);
   // Cada fuente se mide (latencia, errores, 429) con un decorador, sin modificarla.
   const sources: ScanSources = telemetry.instrumentSources(
     deps.sources ?? {
       osv,
       nvd: new NvdClient({ apiKey: config.nvdApiKey, cache }),
       registry: new RegistryClient({ cache }),
+      // Priorización (Fase 2): cada fuente se puede apagar con SOURCES_OFF.
+      ...(off("vulnrichment") ? {} : { vulnrichment: new VulnrichmentClient({ cache }) }),
+      ...(off("kev") ? {} : { kev: new KevClient({ cache }) }),
+      ...(off("epss") ? {} : { epss: new EpssClient({ cache }) }),
+      ...(off("exploits") ? {} : { exploits: new ExploitsClient({ cache }) }),
     },
   );
   const vulnSource: VulnSource = deps.sources?.osv ?? osv;

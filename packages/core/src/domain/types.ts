@@ -43,7 +43,7 @@ export interface Vulnerability {
   cvss?: number;
   cvssVector?: string;
   /** De dónde salió la severidad. */
-  severitySource: "nvd" | "osv-cvss" | "osv-label" | "none";
+  severitySource: "nvd" | "vulnrichment" | "osv-cvss" | "osv-label" | "none";
   /** Versiones que corrigen la falla para este paquete. */
   fixedIn: string[];
   references: string[];
@@ -54,10 +54,42 @@ export interface Vulnerability {
   provenance?: Provenance;
   /** Paquete malicioso (aviso MAL- de OpenSSF en OSV): no es una falla, es el paquete entero. */
   malicious?: boolean;
+  /** En el catálogo CISA KEV: se está explotando activamente. */
+  kev?: KevEntry;
+  /** Probabilidad de explotación en 30 días (FIRST EPSS), de 0 a 1. */
+  epss?: EpssScore;
+  /** Exploits públicos conocidos (Metasploit primero, luego Exploit-DB). */
+  exploits?: ExploitRef[];
+  /** Prioridad P0–P6 (docs/PLAN_AMPLIACION.md §9): P0 es la más urgente. */
+  priority?: Priority;
 }
 
+export interface KevEntry {
+  dateAdded: string;
+  dueDate?: string;
+  /** Usada en campañas de ransomware conocidas. */
+  ransomware?: boolean;
+}
+
+export interface EpssScore {
+  score: number;
+  percentile: number;
+  date: string;
+}
+
+export interface ExploitRef {
+  source: "metasploit" | "exploit-db";
+  name: string;
+  url: string;
+}
+
+/** Prioridad de una falla: P0 (malware) … P6 (severidad baja). Ver analysis/priority.ts. */
+export type Priority = "P0" | "P1" | "P2" | "P3" | "P4" | "P5" | "P6";
+
 /** Dato del hallazgo → fuente que lo aportó ("osv", "nvd", "cisa-kev"…). */
-export type Provenance = Partial<Record<"exists" | "cvss" | "cwe" | "fixed", string>>;
+export type Provenance = Partial<
+  Record<"exists" | "cvss" | "cwe" | "fixed" | "kev" | "epss" | "exploits", string>
+>;
 
 /** Tipo de alerta de salud (docs/PLAN_AMPLIACION.md §8). */
 export type HealthAlertKind =
@@ -103,6 +135,8 @@ export interface Finding {
   /** IDs de fallas sin versión corregida publicada. */
   unfixed: string[];
   risk: Risk;
+  /** La prioridad más urgente entre sus fallas (ausente en reportes anteriores). */
+  priority?: Priority;
   /** Recomendaciones de solución (si se calcularon). */
   remediation?: Remediation;
 }
@@ -163,6 +197,10 @@ export interface ScanSummary {
   malware?: number;
   /** Alertas de salud (incluye las de malware). Ausente en reportes anteriores. */
   alerts?: number;
+  /** Fallas únicas explotadas activamente (CISA KEV). Ausente si KEV no se consultó. */
+  kev?: number;
+  /** Fallas únicas con exploit público. Ausente si no se consultaron exploits. */
+  exploits?: number;
 }
 
 export interface ScanTarget {

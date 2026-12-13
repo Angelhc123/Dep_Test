@@ -44,6 +44,8 @@ npm run scan -- --help
 | `--fail-on critical\|high\|medium\|low\|none` | Umbral para salir con código 1 (por defecto `critical`).                             |
 | `--estimate`                                  | Sin lockfile, estima la versión con el registro npm/PyPI (se marca como estimación). |
 | `--nvd`                                       | Usa el CVSS oficial de NVD (`NVD_API_KEY` opcional).                                 |
+| `--exploits`                                  | Busca exploits públicos (Metasploit, Exploit-DB; descarga ~22 MB al día).            |
+| `--no-priority`                               | No consulta CISA KEV, EPSS ni Vulnrichment (priorización P0–P6, ADR-013).            |
 | `--no-dev`                                    | Ignora dependencias de desarrollo.                                                   |
 | `--no-remediation`                            | No calcula versiones seguras ni mitigaciones (más rápido).                           |
 

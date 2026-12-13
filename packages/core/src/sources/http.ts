@@ -21,6 +21,8 @@ export interface HttpOptions {
   retries?: number;
   /** Para pruebas: permite inyectar un fetch simulado. */
   fetchImpl?: typeof fetch;
+  /** "text" devuelve el cuerpo sin interpretar (CSV, por ejemplo). Por defecto, JSON. */
+  responseType?: "json" | "text";
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -39,7 +41,7 @@ export async function httpJson<T>(url: string, opts: HttpOptions = {}): Promise<
         method,
         headers: {
           "User-Agent": USER_AGENT,
-          Accept: "application/json",
+          Accept: opts.responseType === "text" ? "*/*" : "application/json",
           ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
           ...headers,
         },
@@ -47,7 +49,7 @@ export async function httpJson<T>(url: string, opts: HttpOptions = {}): Promise<
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.status === 404) return null;
-      if (res.ok) return (await res.json()) as T;
+      if (res.ok) return (opts.responseType === "text" ? await res.text() : await res.json()) as T;
       const retryable = res.status === 429 || res.status === 403 || res.status >= 500;
       lastError = new HttpError(res.status, url, `HTTP ${res.status} en ${url}`);
       if (!retryable || attempt === retries) throw lastError;
@@ -61,6 +63,11 @@ export async function httpJson<T>(url: string, opts: HttpOptions = {}): Promise<
     }
   }
   throw new Error(`No se pudo consultar ${url}: ${(lastError as Error)?.message ?? lastError}`);
+}
+
+/** Igual que httpJson, pero devuelve el texto (null si 404). */
+export function httpText(url: string, opts: HttpOptions = {}): Promise<string | null> {
+  return httpJson<string>(url, { ...opts, responseType: "text" });
 }
 
 /** Ejecuta tareas con un máximo de `limit` en paralelo, conservando el orden de resultados. */

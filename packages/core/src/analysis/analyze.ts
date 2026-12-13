@@ -1,4 +1,11 @@
 import {
+  DEFAULT_EPSS_THRESHOLD,
+  priorityOf,
+  priorityRank,
+  riskOfPriority,
+  worstPriority,
+} from "./priority.js";
+import {
   severityFromScore,
   severityRank,
   type Dependency,
@@ -124,7 +131,7 @@ export function dedupe(items: DependencyVuln[], ecosystem: Dependency["ecosystem
       return { ...only, vuln: { ...only.vuln, id: canonicalId(only.vuln.aliases) } };
     }
     // Se toma como base la entrada con mejor fuente de severidad (CVSS > etiqueta) y mayor gravedad.
-    const sourceRank = { nvd: 3, "osv-cvss": 2, "osv-label": 1, none: 0 } as const;
+    const sourceRank = { nvd: 4, vulnrichment: 3, "osv-cvss": 2, "osv-label": 1, none: 0 } as const;
     const best = [...group].sort(
       (a, b) =>
         sourceRank[b.vuln.severitySource] - sourceRank[a.vuln.severitySource] ||
@@ -160,8 +167,34 @@ export function applyNvd(v: Vulnerability, info: CveInfo | null | undefined): Vu
     cvssVector: info.cvssVector ?? v.cvssVector,
     severity: severityFromScore(info.cvss),
     severitySource: "nvd",
-    provenance: { ...v.provenance, cvss: "nvd" },
+    provenance: {
+      ...v.provenance,
+      cvss: "nvd",
+      ...(!v.cwes?.length && info.cwes?.length ? { cwe: "nvd" } : {}),
+    },
     details: v.details ?? info.description,
+    ...(!v.cwes?.length && info.cwes?.length ? { cwes: info.cwes } : {}),
+  };
+}
+
+/**
+ * Respaldo de NVD (CISA Vulnrichment / registro CVE): su CVSS gana a los de OSV, pero nunca
+ * al de NVD (precedencia de docs/PLAN_AMPLIACION.md §5). El CWE solo se usa si no hay otro.
+ */
+export function applyVulnrichment(v: Vulnerability, info: CveInfo | null | undefined): Vulnerability {
+  if (!info) return v;
+  const cwe = !v.cwes?.length && info.cwes?.length ? { cwes: info.cwes } : {};
+  const cweProv = "cwes" in cwe ? { cwe: info.scoredBy ?? "vulnrichment" } : {};
+  if (v.severitySource === "nvd" || info.cvss === undefined)
+    return { ...v, ...cwe, provenance: { ...v.provenance, ...cweProv } };
+  return {
+    ...v,
+    ...cwe,
+    cvss: info.cvss,
+    cvssVector: info.cvssVector ?? v.cvssVector,
+    severity: severityFromScore(info.cvss),
+    severitySource: "vulnrichment",
+    provenance: { ...v.provenance, ...cweProv, cvss: info.scoredBy ?? "vulnrichment" },
   };
 }
 
@@ -193,10 +226,21 @@ export function minSafeVersion(
   return { version: null, unfixed };
 }
 
-export function buildFinding(dep: Dependency, items: DependencyVuln[]): Finding {
+export function buildFinding(
+  dep: Dependency,
+  items: DependencyVuln[],
+  epssThreshold = DEFAULT_EPSS_THRESHOLD,
+): Finding {
   const vulns = items
-    .map((i) => i.vuln)
-    .sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || (b.cvss ?? 0) - (a.cvss ?? 0));
+    .map((i) => ({ ...i.vuln, priority: priorityOf(i.vuln, epssThreshold) }))
+    .sort(
+      (a, b) =>
+        priorityRank(a.priority) - priorityRank(b.priority) ||
+        severityRank(b.severity) - severityRank(a.severity) ||
+        (b.epss?.score ?? 0) - (a.epss?.score ?? 0) ||
+        (b.cvss ?? 0) - (a.cvss ?? 0),
+    );
+  const priority = worstPriority(vulns.map((v) => v.priority));
   const maxSeverity = vulns[0]?.severity ?? "unknown";
   const { version, unfixed } = dep.resolved
     ? minSafeVersion(dep.resolved, items, dep.ecosystem)
@@ -210,20 +254,26 @@ export function buildFinding(dep: Dependency, items: DependencyVuln[]): Finding 
     minSafeVersion: version,
     majorBump: curMajor !== null && newMajor !== null && newMajor > curMajor,
     unfixed,
-    // Un paquete malicioso es siempre riesgo alto, aunque su aviso no traiga severidad (P0, §9).
-    risk: vulns.some((v) => v.malicious) ? "red" : riskOf(maxSeverity),
+    // Semáforo según la prioridad: un malware (P0) o una falla explotada (P1) son rojo
+    // aunque su aviso no traiga severidad.
+    risk: riskOfPriority(priority),
+    priority,
   };
 }
 
-const hasMalware = (f: Finding) => f.vulnerabilities.some((v) => v.malicious);
+/** Prioridad del hallazgo (reportes anteriores sin prioridad: se calcula con lo que tengan). */
+const findingPriority = (f: Finding) =>
+  f.priority ?? worstPriority(f.vulnerabilities.map((v) => priorityOf(v)));
+const maxEpss = (f: Finding) => Math.max(0, ...f.vulnerabilities.map((v) => v.epss?.score ?? 0));
 
-/** Orden de prioridad: severidad, directas primero, CVSS, nombre. */
+/** Orden: prioridad P0–P6, severidad, directas primero, EPSS, CVSS, nombre. */
 export function sortFindings(findings: Finding[]): Finding[] {
   return [...findings].sort(
     (a, b) =>
-      Number(hasMalware(b)) - Number(hasMalware(a)) ||
+      priorityRank(findingPriority(a)) - priorityRank(findingPriority(b)) ||
       severityRank(b.maxSeverity) - severityRank(a.maxSeverity) ||
       Number(b.dependency.direct) - Number(a.dependency.direct) ||
+      maxEpss(b) - maxEpss(a) ||
       (b.vulnerabilities[0]?.cvss ?? 0) - (a.vulnerabilities[0]?.cvss ?? 0) ||
       a.dependency.name.localeCompare(b.dependency.name),
   );
@@ -245,10 +295,7 @@ export function summarize(dependencies: Dependency[], findings: Finding[]): Scan
       bySeverity[v.severity]++;
     }
   }
-  const worst = findings.reduce<Severity | null>(
-    (acc, f) => (acc === null || severityRank(f.maxSeverity) > severityRank(acc) ? f.maxSeverity : acc),
-    null,
-  );
+  const worst = findings.length ? worstPriority(findings.map(findingPriority)) : null;
   return {
     dependencies: dependencies.length,
     direct: dependencies.filter((d) => d.direct).length,
@@ -256,7 +303,7 @@ export function summarize(dependencies: Dependency[], findings: Finding[]): Scan
     unresolved: dependencies.filter((d) => d.resolved === null).length,
     vulnerableDependencies: findings.length,
     bySeverity,
-    risk: malware.size ? "red" : worst === null ? "green" : riskOf(worst),
+    risk: worst === null ? "green" : riskOfPriority(worst),
     malware: malware.size,
   };
 }

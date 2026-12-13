@@ -335,7 +335,19 @@ export class Telemetry {
         ? { packageInfo: (e, n) => this.measure("registry", () => sources.registry!.packageInfo!(e, n)) }
         : {}),
     };
-    return { osv: wrappedOsv, ...(nvd ? { nvd } : {}), ...(registry ? { registry } : {}) };
+    const vr = sources.vulnrichment;
+    const kev = sources.kev;
+    const epss = sources.epss;
+    const exploits = sources.exploits;
+    return {
+      osv: wrappedOsv,
+      ...(nvd ? { nvd } : {}),
+      ...(registry ? { registry } : {}),
+      ...(vr ? { vulnrichment: { getCve: (id) => this.measure("vulnrichment", () => vr.getCve(id)) } } : {}),
+      ...(kev ? { kev: { lookup: (c) => this.measure("kev", () => kev.lookup(c)) } } : {}),
+      ...(epss ? { epss: { scores: (c) => this.measure("epss", () => epss.scores(c)) } } : {}),
+      ...(exploits ? { exploits: { find: (c) => this.measure("exploits", () => exploits.find(c)) } } : {}),
+    };
   }
 
   /** Minutos ya cerrados posteriores a `afterMinute` (epoch en minutos), para persistirlos. */

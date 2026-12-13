@@ -198,6 +198,30 @@ export function FindingsTable({
                           ) : (
                             <SeverityBadge severity={v.severity} score={v.cvss} />
                           )}
+                          {v.kev && (
+                            <span
+                              className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white"
+                              title="En el catálogo CISA KEV: se está explotando activamente"
+                            >
+                              ⚠ KEV
+                            </span>
+                          )}
+                          {!v.kev && (v.exploits?.length ?? 0) > 0 && (
+                            <span
+                              className="shrink-0 rounded border border-red-600 px-1.5 py-0.5 text-xs font-semibold text-red-700 dark:text-red-400"
+                              title="Hay un exploit público"
+                            >
+                              Exploit
+                            </span>
+                          )}
+                          {v.epss && v.epss.score >= 0.1 && (
+                            <span
+                              className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-xs tabular-nums dark:bg-zinc-800"
+                              title="Probabilidad de explotación en 30 días (EPSS)"
+                            >
+                              EPSS {(v.epss.score * 100).toFixed(0)} %
+                            </span>
+                          )}
                           <button onClick={() => onSelect(v)} className="text-left hover:underline">
                             <span className="font-mono text-xs">{v.id}</span>{" "}
                             <span className="text-zinc-600 dark:text-zinc-300">{v.summary}</span>

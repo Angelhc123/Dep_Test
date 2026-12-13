@@ -60,6 +60,7 @@ export const STAGES: [number, string][] = [
   [20, "Consultar OSV"],
   [45, "Detalle de vulnerabilidades"],
   [65, "Enriquecer con NVD"],
+  [70, "Priorizar (KEV, EPSS, exploits)"],
   [75, "Analizar"],
   [85, "Calcular soluciones"],
   [92, "Revisar estado en el registro"],

@@ -4,6 +4,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  EpssClient,
+  KevClient,
   OsvClient,
   readProjectDirectory,
   RegistryClient,
@@ -11,6 +13,7 @@ import {
   type Cache,
   type ScanReport,
   type ScanSources,
+  VulnrichmentClient,
 } from "@depscan/core";
 
 /** Caché clave→valor con TTL persistida en un JSON (globalStorage de la extensión). */
@@ -78,6 +81,11 @@ export class Motor {
     this.fuentes = {
       osv: new OsvClient({ cache }),
       registry: new RegistryClient({ cache }),
+      // Priorización (KEV, EPSS, Vulnrichment): ligeras y cacheadas en disco. Los exploits
+      // públicos (~22 MB al día) quedan para la web y la CLI con --exploits.
+      vulnrichment: new VulnrichmentClient({ cache }),
+      kev: new KevClient({ cache }),
+      epss: new EpssClient({ cache }),
     };
   }
 

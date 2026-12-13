@@ -1,12 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { Vulnerability } from "@depscan/core";
+import type { Priority, Vulnerability } from "@depscan/core";
 import { api } from "../lib/api";
 import { vulnUrl } from "../lib/format";
 import { ErrorBox, SeverityBadge, Spinner } from "./ui";
 
+/** Igual que PRIORITY_LABEL de @depscan/core (la web no empaqueta el núcleo, que usa Node). */
+const PRIORITY_LABEL: Record<Priority, string> = {
+  P0: "Malware: eliminar",
+  P1: "Explotada activamente",
+  P2: "Alta y explotable",
+  P3: "Alta",
+  P4: "Media pero explotable",
+  P5: "Media",
+  P6: "Baja",
+};
+
 const SOURCE_LABEL: Record<Vulnerability["severitySource"], string> = {
   nvd: "CVSS de NVD",
+  vulnrichment: "CVSS del registro CVE (CISA Vulnrichment; NVD aún no la analizó)",
   "osv-cvss": "CVSS calculado desde el vector de OSV",
   "osv-label": "Etiqueta de la base de avisos (GHSA)",
   none: "Sin dato de severidad",
@@ -59,6 +71,51 @@ export function VulnDrawer({ vuln, onClose }: { vuln: Vulnerability; onClose: ()
             <SeverityBadge severity={vuln.severity} score={vuln.cvss} />
             <span className="text-xs text-zinc-500">{SOURCE_LABEL[vuln.severitySource]}</span>
           </dd>
+          {vuln.priority && (
+            <>
+              <dt className="text-zinc-500">Prioridad</dt>
+              <dd>
+                <span className="font-semibold">{vuln.priority}</span> · {PRIORITY_LABEL[vuln.priority]}
+              </dd>
+            </>
+          )}
+          {vuln.kev && (
+            <>
+              <dt className="text-zinc-500">Explotación</dt>
+              <dd className="font-semibold text-red-700 dark:text-red-400">
+                ⚠ Explotada activamente (CISA KEV desde {vuln.kev.dateAdded}
+                {vuln.kev.ransomware ? ", usada en ransomware" : ""})
+              </dd>
+            </>
+          )}
+          {vuln.epss && (
+            <>
+              <dt className="text-zinc-500">EPSS</dt>
+              <dd>
+                {(vuln.epss.score * 100).toFixed(1)} % de probabilidad de explotación en 30 días (más que el{" "}
+                {Math.round(vuln.epss.percentile * 100)} % de las CVE)
+              </dd>
+            </>
+          )}
+          {vuln.exploits?.length ? (
+            <>
+              <dt className="text-zinc-500">Exploits</dt>
+              <dd>
+                <ul className="space-y-0.5">
+                  {vuln.exploits.map((x) => (
+                    <li key={x.url}>
+                      <a className="underline" href={x.url} target="_blank" rel="noreferrer">
+                        {x.name}
+                      </a>{" "}
+                      <span className="text-xs text-zinc-500">
+                        ({x.source === "metasploit" ? "Metasploit" : "Exploit-DB"})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          ) : null}
           {vuln.cvssVector && (
             <>
               <dt className="text-zinc-500">Vector</dt>

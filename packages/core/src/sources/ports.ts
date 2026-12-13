@@ -1,4 +1,4 @@
-import type { Ecosystem } from "../domain/types.js";
+import type { Ecosystem, EpssScore, ExploitRef, KevEntry } from "../domain/types.js";
 
 /** Puertos (interfaces) que el motor necesita del exterior. Los adaptadores los implementan. */
 
@@ -57,10 +57,29 @@ export interface CveInfo {
   cvss?: number;
   cvssVector?: string;
   cvssVersion?: string;
+  /** Tipos de falla (CWE-79…), si la fuente los trae. */
+  cwes?: string[];
+  /** Quién aportó el puntaje dentro de la fuente ("cisa-adp", "cve-cna"…). */
+  scoredBy?: string;
 }
 
 export interface CveEnricher {
   getCve(cveId: string): Promise<CveInfo | null>;
+}
+
+/** Catálogo CISA KEV: qué CVE se están explotando activamente. */
+export interface KevSource {
+  lookup(cves: string[]): Promise<Map<string, KevEntry>>;
+}
+
+/** FIRST EPSS: probabilidad de explotación por CVE (en lote). */
+export interface EpssSource {
+  scores(cves: string[]): Promise<Map<string, EpssScore>>;
+}
+
+/** Exploits públicos por CVE (Metasploit, Exploit-DB). */
+export interface ExploitSource {
+  find(cves: string[]): Promise<Map<string, ExploitRef[]>>;
 }
 
 /** Datos del registro sobre un paquete. */

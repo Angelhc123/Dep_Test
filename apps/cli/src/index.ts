@@ -3,7 +3,10 @@ import { writeFile } from "node:fs/promises";
 import { basename, relative, resolve, isAbsolute } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  EpssClient,
+  ExploitsClient,
   fetchGithubProject,
+  KevClient,
   MemoryCache,
   NvdClient,
   OsvClient,
@@ -18,6 +21,7 @@ import {
   type FailThreshold,
   type ProjectFiles,
   type ScanTarget,
+  VulnrichmentClient,
 } from "@depscan/core";
 
 const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm y PyPI)
@@ -32,6 +36,8 @@ Opciones:
       --fail-on <nivel>             critical | high | medium | low | none (por defecto: critical)
       --estimate                    Sin lockfile, estima versiones con el registro npm/PyPI
       --nvd                         Enriquece con NVD (usa NVD_API_KEY si existe)
+      --exploits                    Busca exploits públicos (Metasploit, Exploit-DB; descarga ~22 MB)
+      --no-priority                 No consulta CISA KEV, EPSS ni Vulnrichment (sin red adicional)
       --no-dev                      Ignora devDependencies
       --no-remediation              No calcula versiones seguras ni mitigaciones (más rápido)
       --no-color                    Salida sin colores
@@ -51,6 +57,8 @@ async function main(): Promise<number> {
       github: { type: "string" },
       estimate: { type: "boolean", default: false },
       nvd: { type: "boolean", default: false },
+      exploits: { type: "boolean", default: false },
+      "no-priority": { type: "boolean", default: false },
       "no-dev": { type: "boolean", default: false },
       "no-remediation": { type: "boolean", default: false },
       "no-color": { type: "boolean", default: false },
@@ -91,6 +99,14 @@ async function main(): Promise<number> {
       osv: new OsvClient({ cache }),
       nvd: values.nvd ? new NvdClient({ apiKey: process.env.NVD_API_KEY, cache }) : undefined,
       registry: values.estimate || !values["no-remediation"] ? new RegistryClient({ cache }) : undefined,
+      ...(values["no-priority"]
+        ? {}
+        : {
+            vulnrichment: new VulnrichmentClient({ cache }),
+            kev: new KevClient({ cache }),
+            epss: new EpssClient({ cache }),
+          }),
+      ...(values.exploits ? { exploits: new ExploitsClient({ cache }) } : {}),
     },
     {
       target,

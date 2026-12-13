@@ -120,7 +120,16 @@ describe("Trazabilidad (provenance) y estado de las fuentes", () => {
     const files = new Map([["requirements.txt", "requests==2.31.0\n"]]);
     const report = await scanProject(files, { osv: osvSource }, { target: { name: "t", source: "upload" } });
     expect(report.reportVersion).toBe(REPORT_VERSION);
-    expect(report.sourcesStatus).toEqual({ osv: "ok", nvd: "disabled", registry: "disabled" });
+    expect(report.sourcesStatus).toEqual({
+      osv: "ok",
+      nvd: "disabled",
+      registry: "disabled",
+      // Fuentes de priorización (Fase 2): sin configurar, desactivadas.
+      vulnrichment: "disabled",
+      kev: "disabled",
+      epss: "disabled",
+      exploits: "disabled",
+    });
   });
 
   it("marca NVD como no disponible si fallan todas sus consultas", async () => {

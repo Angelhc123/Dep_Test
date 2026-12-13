@@ -11,6 +11,8 @@ export interface Config {
   /** Carpeta persistente (en Railway: el volumen montado, p. ej. /data). ":memory:" para pruebas. */
   dataDir: string;
   nvdApiKey?: string;
+  /** Fuentes de priorización desactivadas (SOURCES_OFF=kev,epss,vulnrichment,exploits). */
+  sourcesOff: string[];
   /** Token de servidor para repos públicos (opcional). Los usuarios conectados usan el suyo. */
   githubToken?: string;
   /** Carpeta con el build de la web; si no existe, solo se sirve la API. */
@@ -42,6 +44,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: env.HOST ?? "::",
     dataDir: env.DATA_DIR ?? env.RAILWAY_VOLUME_MOUNT_PATH ?? "./data",
     nvdApiKey: env.NVD_API_KEY || undefined,
+    sourcesOff: (env.SOURCES_OFF ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
     githubToken: env.GITHUB_TOKEN || undefined,
     webDist: env.WEB_DIST ?? fileURLToPath(new URL("../../web/dist", import.meta.url)),
     scanRateLimit: Number(env.SCAN_RATE_LIMIT ?? 20),
