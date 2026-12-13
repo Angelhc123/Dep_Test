@@ -123,6 +123,125 @@ const MIGRATIONS: string[][] = [
     `CREATE INDEX admin_audit_at ON admin_audit(at)`,
     `CREATE INDEX scans_created ON scans(created_at)`,
   ],
+  [
+    // Telemetría persistente (docs/PLAN_AMPLIACION.md §13.6). Ninguna tabla guarda datos
+    // personales salvo feature_events, que usa un seudónimo y solo con consentimiento.
+    `CREATE TABLE metrics_minute (t INTEGER PRIMARY KEY,
+       requests INTEGER NOT NULL,
+       errors_4xx INTEGER NOT NULL,
+       errors_5xx INTEGER NOT NULL,
+       p50 REAL NOT NULL,
+       p95 REAL NOT NULL,
+       p99 REAL NOT NULL,
+       scans INTEGER NOT NULL,
+       cache_hits INTEGER NOT NULL,
+       cache_misses INTEGER NOT NULL,
+       rss_mb REAL,
+       cpu_pct REAL,
+       by_route_json TEXT NOT NULL DEFAULT '{}',
+       by_status_json TEXT NOT NULL DEFAULT '{}')`,
+    `CREATE TABLE metrics_hour (t INTEGER PRIMARY KEY,
+       requests INTEGER NOT NULL,
+       errors_4xx INTEGER NOT NULL,
+       errors_5xx INTEGER NOT NULL,
+       p50 REAL NOT NULL,
+       p95 REAL NOT NULL,
+       p99 REAL NOT NULL,
+       scans INTEGER NOT NULL,
+       cache_hits INTEGER NOT NULL,
+       cache_misses INTEGER NOT NULL,
+       rss_mb REAL,
+       cpu_pct REAL,
+       by_route_json TEXT NOT NULL DEFAULT '{}',
+       by_status_json TEXT NOT NULL DEFAULT '{}')`,
+    `CREATE TABLE metrics_day (t INTEGER PRIMARY KEY,
+       requests INTEGER NOT NULL,
+       errors_4xx INTEGER NOT NULL,
+       errors_5xx INTEGER NOT NULL,
+       p50 REAL NOT NULL,
+       p95 REAL NOT NULL,
+       p99 REAL NOT NULL,
+       scans INTEGER NOT NULL,
+       cache_hits INTEGER NOT NULL,
+       cache_misses INTEGER NOT NULL,
+       rss_mb REAL,
+       cpu_pct REAL,
+       by_route_json TEXT NOT NULL DEFAULT '{}',
+       by_status_json TEXT NOT NULL DEFAULT '{}')`,
+    `CREATE TABLE source_calls (
+       t INTEGER NOT NULL,
+       source TEXT NOT NULL,
+       calls INTEGER NOT NULL,
+       errors INTEGER NOT NULL,
+       rate_limited INTEGER NOT NULL,
+       total_ms REAL NOT NULL,
+       max_ms REAL NOT NULL,
+       cache_hits INTEGER NOT NULL,
+       cache_misses INTEGER NOT NULL,
+       PRIMARY KEY (t, source)
+     )`,
+    `CREATE TABLE scan_events (
+       id TEXT PRIMARY KEY,
+       at INTEGER NOT NULL,
+       client TEXT NOT NULL,
+       source TEXT NOT NULL,
+       failed INTEGER NOT NULL DEFAULT 0,
+       ecosystems_json TEXT NOT NULL DEFAULT '{}',
+       deps_total INTEGER NOT NULL DEFAULT 0,
+       deps_direct INTEGER NOT NULL DEFAULT 0,
+       deps_vulnerable INTEGER NOT NULL DEFAULT 0,
+       duration_ms REAL NOT NULL DEFAULT 0,
+       stages_json TEXT NOT NULL DEFAULT '{}',
+       risk TEXT,
+       by_severity_json TEXT NOT NULL DEFAULT '{}',
+       fix_json TEXT NOT NULL DEFAULT '{}',
+       major_bumps INTEGER NOT NULL DEFAULT 0,
+       minor_bumps INTEGER NOT NULL DEFAULT 0,
+       kev INTEGER NOT NULL DEFAULT 0,
+       malware INTEGER NOT NULL DEFAULT 0,
+       exploits INTEGER NOT NULL DEFAULT 0,
+       alerts INTEGER NOT NULL DEFAULT 0,
+       target_hash TEXT
+     )`,
+    `CREATE INDEX scan_events_at ON scan_events(at)`,
+    `CREATE INDEX scan_events_target ON scan_events(target_hash, at)`,
+    `CREATE TABLE finding_stats (
+       day TEXT NOT NULL,
+       target_hash TEXT NOT NULL,
+       ecosystem TEXT NOT NULL,
+       package TEXT NOT NULL,
+       vuln_id TEXT NOT NULL,
+       severity TEXT NOT NULL,
+       cvss REAL,
+       epss REAL,
+       kev INTEGER NOT NULL DEFAULT 0,
+       malware INTEGER NOT NULL DEFAULT 0,
+       exploit INTEGER NOT NULL DEFAULT 0,
+       published TEXT,
+       PRIMARY KEY (day, target_hash, ecosystem, package, vuln_id)
+     )`,
+    `CREATE TABLE alert_stats (
+       day TEXT NOT NULL,
+       kind TEXT NOT NULL,
+       product TEXT NOT NULL,
+       count INTEGER NOT NULL,
+       PRIMARY KEY (day, kind, product)
+     )`,
+    `CREATE TABLE feature_events (
+       at INTEGER NOT NULL,
+       actor TEXT NOT NULL,
+       event TEXT NOT NULL,
+       client TEXT NOT NULL
+     )`,
+    `CREATE INDEX feature_events_at ON feature_events(at)`,
+    `CREATE TABLE db_stats_daily (
+       day TEXT NOT NULL,
+       tbl TEXT NOT NULL,
+       rows INTEGER NOT NULL,
+       bytes INTEGER,
+       PRIMARY KEY (day, tbl)
+     )`,
+  ],
 ];
 
 /** Plazos de conservación (docs/PLAN_AMPLIACION.md §13.2). */
@@ -546,6 +665,11 @@ export class Database {
       this.db.prepare("DELETE FROM admin_audit WHERE at < ?").run(iso(RETENTION.adminAuditDays)).changes,
     );
     return { anonymousScans, adminAudit };
+  }
+
+  /** Conexión SQLite para módulos de la API que gestionan sus propias tablas (analytics.ts). */
+  connection(): DatabaseSync {
+    return this.db;
   }
 
   close(): void {

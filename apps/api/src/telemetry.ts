@@ -1,4 +1,4 @@
-import type { Cache } from "@depscan/core";
+import type { Cache, CveEnricher, RegistrySource, ScanSources, VulnSource } from "@depscan/core";
 
 /**
  * Telemetría en memoria del proceso: peticiones HTTP, escaneos y caché.
@@ -34,11 +34,56 @@ interface Bucket {
   minute: number; // epoch en minutos
   requests: number;
   errors: number;
+  errors4xx: number;
   scans: number;
   cacheHits: number;
   cacheMisses: number;
   durations: number[];
+  byRoute: Record<string, number>;
+  byStatus: Record<string, number>;
 }
+
+/** Estadística de una fuente externa (OSV, NVD, registros…) en un minuto. */
+export interface SourceMinute {
+  calls: number;
+  errors: number;
+  rateLimited: number;
+  totalMs: number;
+  maxMs: number;
+  cacheHits: number;
+  cacheMisses: number;
+}
+
+/** Minuto cerrado, listo para guardarse en SQLite (ver analytics.ts). */
+export interface ClosedMinute {
+  /** Inicio del minuto en ms. */
+  t: number;
+  requests: number;
+  errors4xx: number;
+  errors5xx: number;
+  p50: number;
+  p95: number;
+  p99: number;
+  scans: number;
+  cacheHits: number;
+  cacheMisses: number;
+  byRoute: Record<string, number>;
+  byStatus: Record<string, number>;
+  sources: Record<string, SourceMinute>;
+}
+
+const emptySource = (): SourceMinute => ({
+  calls: 0,
+  errors: 0,
+  rateLimited: 0,
+  totalMs: 0,
+  maxMs: 0,
+  cacheHits: 0,
+  cacheMisses: 0,
+});
+
+/** Fuente a la que pertenece una clave de caché ("osv:vuln:…" → "osv"). */
+const sourceOfKey = (key: string) => key.slice(0, Math.max(0, key.indexOf(":"))) || "otra";
 
 export interface SeriesPoint {
   /** Inicio del minuto (ISO 8601). */
@@ -112,6 +157,7 @@ export class Telemetry {
   private readonly scanDuration = new Window();
   private cacheStats = { hits: 0, misses: 0, writes: 0 };
   private readonly buckets: Bucket[] = [];
+  private readonly sourceMinutes = new Map<number, Map<string, SourceMinute>>();
 
   constructor(
     private readonly version: string,
@@ -126,9 +172,22 @@ export class Telemetry {
     const minute = Math.floor(this.now() / 60_000);
     let b = this.buckets.at(-1);
     if (!b || b.minute !== minute) {
-      b = { minute, requests: 0, errors: 0, scans: 0, cacheHits: 0, cacheMisses: 0, durations: [] };
+      b = {
+        minute,
+        requests: 0,
+        errors: 0,
+        errors4xx: 0,
+        scans: 0,
+        cacheHits: 0,
+        cacheMisses: 0,
+        durations: [],
+        byRoute: {},
+        byStatus: {},
+      };
       this.buckets.push(b);
       while (this.buckets.length && this.buckets[0]!.minute <= minute - SERIES_MINUTES) this.buckets.shift();
+      for (const m of this.sourceMinutes.keys())
+        if (m <= minute - SERIES_MINUTES) this.sourceMinutes.delete(m);
     }
     return b;
   }
@@ -161,8 +220,13 @@ export class Telemetry {
     const b = this.bucket();
     b.requests++;
     if (status >= 500) b.errors++;
+    else if (status >= 400) b.errors4xx++;
     b.durations.push(ms);
     const cls = `${Math.floor(status / 100)}xx`;
+    b.byStatus[cls] = (b.byStatus[cls] ?? 0) + 1;
+    // Las respuestas 429 (límite de uso propio) se cuentan aparte para la página Estado.
+    if (status === 429) b.byStatus["429"] = (b.byStatus["429"] ?? 0) + 1;
+    b.byRoute[`${method} ${route}`] = (b.byRoute[`${method} ${route}`] ?? 0) + 1;
     this.byStatus[cls] = (this.byStatus[cls] ?? 0) + 1;
     this.latency.push(ms);
     const key = `${method} ${route}`;
@@ -187,17 +251,30 @@ export class Telemetry {
     this.scans.failed++;
   }
 
-  /** Envuelve la caché para contar aciertos, fallos y escrituras. */
+  /** Estadística de la fuente en el minuto actual. */
+  private source(name: string): SourceMinute {
+    const minute = this.bucket().minute;
+    let m = this.sourceMinutes.get(minute);
+    if (!m) this.sourceMinutes.set(minute, (m = new Map()));
+    let s = m.get(name);
+    if (!s) m.set(name, (s = emptySource()));
+    return s;
+  }
+
+  /** Envuelve la caché para contar aciertos, fallos y escrituras (en total y por fuente). */
   instrumentCache(cache: Cache): Cache {
     return {
       get: async (key) => {
         const v = await cache.get(key);
+        const src = this.source(sourceOfKey(key));
         if (v === undefined) {
           this.cacheStats.misses++;
           this.bucket().cacheMisses++;
+          src.cacheMisses++;
         } else {
           this.cacheStats.hits++;
           this.bucket().cacheHits++;
+          src.cacheHits++;
         }
         return v;
       },
@@ -206,6 +283,73 @@ export class Telemetry {
         await cache.set(key, value, ttl);
       },
     };
+  }
+
+  /** Mide una llamada a una fuente externa: latencia, errores y límites de uso (429). */
+  private async measure<T>(source: string, call: () => Promise<T>): Promise<T> {
+    const start = this.now();
+    try {
+      return await call();
+    } catch (e) {
+      const s = this.source(source);
+      s.errors++;
+      if ((e as { status?: number }).status === 429) s.rateLimited++;
+      throw e;
+    } finally {
+      const ms = this.now() - start;
+      const s = this.source(source);
+      s.calls++;
+      s.totalMs += ms;
+      s.maxMs = Math.max(s.maxMs, ms);
+    }
+  }
+
+  /**
+   * Decora las fuentes del escaneo (OSV, NVD, registros) para medir cada llamada,
+   * sin modificarlas (patrón decorador, igual que instrumentCache).
+   */
+  instrumentSources(sources: ScanSources): ScanSources {
+    const osv = sources.osv;
+    const wrappedOsv: VulnSource = {
+      queryBatch: (q) => this.measure("osv", () => osv.queryBatch(q)),
+      getVulnerability: (id) => this.measure("osv", () => osv.getVulnerability(id)),
+      ...(osv.queryPackage
+        ? { queryPackage: (n, e) => this.measure("osv", () => osv.queryPackage!(n, e)) }
+        : {}),
+    };
+    const nvd: CveEnricher | undefined = sources.nvd && {
+      getCve: (id) => this.measure("nvd", () => sources.nvd!.getCve(id)),
+    };
+    const registry: RegistrySource | undefined = sources.registry && {
+      listVersions: (e, n) => this.measure("registry", () => sources.registry!.listVersions(e, n)),
+    };
+    return { osv: wrappedOsv, ...(nvd ? { nvd } : {}), ...(registry ? { registry } : {}) };
+  }
+
+  /** Minutos ya cerrados posteriores a `afterMinute` (epoch en minutos), para persistirlos. */
+  closedMinutes(afterMinute: number): ClosedMinute[] {
+    const current = Math.floor(this.now() / 60_000);
+    return this.buckets
+      .filter((b) => b.minute > afterMinute && b.minute < current)
+      .map((b) => {
+        const w = new Window();
+        for (const d of b.durations) w.push(d);
+        return {
+          t: b.minute * 60_000,
+          requests: b.requests,
+          errors4xx: b.errors4xx,
+          errors5xx: b.errors,
+          p50: w.percentile(50),
+          p95: w.percentile(95),
+          p99: w.percentile(99),
+          scans: b.scans,
+          cacheHits: b.cacheHits,
+          cacheMisses: b.cacheMisses,
+          byRoute: { ...b.byRoute },
+          byStatus: { ...b.byStatus },
+          sources: Object.fromEntries(this.sourceMinutes.get(b.minute) ?? []),
+        };
+      });
   }
 
   snapshot(storage: StorageStats): MetricsSnapshot {
