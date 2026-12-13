@@ -380,3 +380,22 @@ describe("Telemetría por la API", () => {
     expect(bad.statusCode).toBe(400);
   });
 });
+
+describe("Telemetría de salud (Fase 1)", () => {
+  it("las alertas y el malware del reporte llegan a la pestaña Salud y a Vulnerabilidades", () => {
+    const db = new Database(":memory:");
+    const a = new Analytics(db.connection(), "s", () => T0);
+    const r = report(["expresss"]);
+    r.findings[0]!.vulnerabilities[0]!.malicious = true;
+    r.alerts = [
+      { kind: "malware", level: "critical", message: "m", source: "osv", id: "MAL-1" },
+      { kind: "deprecated", level: "warning", message: "d", source: "registry:npm" },
+      { kind: "yanked", level: "high", message: "y", source: "registry:PyPI" },
+    ];
+    a.recordScan({ id: "1", report: r, client: "web", targetKey: "u|p", isPrivate: false, stages: {} });
+    const q = a.query("24h");
+    expect(q.health.alertsByKind).toEqual({ malware: 1, deprecated: 1, yanked: 1 });
+    expect(q.vulns.malware).toBe(1);
+    db.close();
+  });
+});

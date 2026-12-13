@@ -17,14 +17,22 @@ export { cvss3BaseScore } from "./analysis/cvss.js";
 export { isAffected, fixedVersions } from "./analysis/affected.js";
 export { buildRemediation, type RemediationInput } from "./analysis/remediation.js";
 export { cweGuidance, extractWorkaround } from "./analysis/cwe-guidance.js";
+export { malwareAlerts, registryAlerts, sortAlerts } from "./analysis/health.js";
 export {
   dedupe,
+  isMalwareId,
   minSafeVersion,
   normalizeVulnerability,
   shouldFail,
   summarize,
   type FailThreshold,
 } from "./analysis/analyze.js";
-export { scanProject, SCANNER_VERSION, type ScanOptions, type ScanSources } from "./scan.js";
+export {
+  MAX_HEALTH_PACKAGES,
+  scanProject,
+  SCANNER_VERSION,
+  type ScanOptions,
+  type ScanSources,
+} from "./scan.js";
 export { renderHtml } from "./report/html.js";
 export { renderText } from "./report/text.js";

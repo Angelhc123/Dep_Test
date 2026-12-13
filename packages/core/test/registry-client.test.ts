@@ -7,9 +7,9 @@ function jsonResponse(body: unknown): Response {
 
 describe("RegistryClient.listVersions (npm)", () => {
   it("devuelve las versiones publicadas", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
-      jsonResponse({ versions: { "1.0.0": {}, "1.1.0": { deprecated: "usar 2.x" } } }),
-    );
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ versions: { "1.0.0": {}, "1.1.0": { deprecated: "usar 2.x" } } }));
     const client = new RegistryClient({ fetchImpl });
     const versions = await client.listVersions("npm", "lodash");
     expect(versions).toEqual(["1.0.0", "1.1.0"]);

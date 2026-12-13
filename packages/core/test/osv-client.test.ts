@@ -41,9 +41,7 @@ describe("OsvClient.queryBatch", () => {
   it("sigue next_page_token para completar los IDs de una query", async () => {
     const fetchImpl = vi
       .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ results: [{ vulns: [{ id: "A" }], next_page_token: "tok1" }] }),
-      )
+      .mockResolvedValueOnce(jsonResponse({ results: [{ vulns: [{ id: "A" }], next_page_token: "tok1" }] }))
       .mockResolvedValueOnce(jsonResponse({ vulns: [{ id: "B" }], next_page_token: "tok2" }))
       .mockResolvedValueOnce(jsonResponse({ vulns: [{ id: "C" }] }));
     const client = new OsvClient({ fetchImpl });
@@ -54,9 +52,9 @@ describe("OsvClient.queryBatch", () => {
   it("lanza si la respuesta no tiene el mismo tamaño que el lote", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ results: [] }));
     const client = new OsvClient({ fetchImpl });
-    await expect(
-      client.queryBatch([{ name: "x", ecosystem: "npm", version: "1.0.0" }]),
-    ).rejects.toThrow(/Respuesta inesperada/);
+    await expect(client.queryBatch([{ name: "x", ecosystem: "npm", version: "1.0.0" }])).rejects.toThrow(
+      /Respuesta inesperada/,
+    );
   });
 });
 
@@ -64,9 +62,7 @@ describe("OsvClient.queryPackage", () => {
   it("acumula vulnerabilidades a través de varias páginas y cachea por paquete", async () => {
     const fetchImpl = vi
       .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ vulns: [{ id: "GHSA-a" }], next_page_token: "p2" }),
-      )
+      .mockResolvedValueOnce(jsonResponse({ vulns: [{ id: "GHSA-a" }], next_page_token: "p2" }))
       .mockResolvedValueOnce(jsonResponse({ vulns: [{ id: "GHSA-b" }] }));
     const client = new OsvClient({ fetchImpl });
     const res = await client.queryPackage("lodash", "npm");

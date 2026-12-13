@@ -63,9 +63,21 @@ export interface CveEnricher {
   getCve(cveId: string): Promise<CveInfo | null>;
 }
 
+/** Datos del registro sobre un paquete. */
+export interface PackageInfo {
+  /** Versiones publicadas (sin las retiradas/yanked). */
+  versions: string[];
+  /** Versión → mensaje de deprecación del autor (npm). */
+  deprecated: Record<string, string>;
+  /** Versión retirada → motivo (vacío si no lo dio). PyPI, crates.io, RubyGems, pub.dev… */
+  yanked: Record<string, string>;
+}
+
 export interface RegistrySource {
   /** Versiones publicadas (sin las retiradas/yanked). null si el paquete no existe. */
   listVersions(ecosystem: Ecosystem, name: string): Promise<string[] | null>;
+  /** Versiones con su estado (deprecada, retirada). Opcional: sin él no hay alertas del registro. */
+  packageInfo?(ecosystem: Ecosystem, name: string): Promise<PackageInfo | null>;
 }
 
 export interface Cache {

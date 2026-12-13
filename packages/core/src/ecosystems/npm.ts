@@ -180,14 +180,20 @@ export const npmPlugin: EcosystemPlugin = {
   isManifest: (path) => NPM_FILES.has(basename(path)),
   resolve,
   registry: {
-    async listVersions(name, { fetchImpl }) {
+    async packageInfo(name, { fetchImpl }) {
       const url = `https://registry.npmjs.org/${name.replace("/", "%2f")}`;
       const res = await httpJson<NpmPackument>(url, {
         // Formato abreviado: mucho más liviano que el documento completo.
         headers: { Accept: "application/vnd.npm.install-v1+json" },
         fetchImpl,
       });
-      return res?.versions ? Object.keys(res.versions) : null;
+      if (!res?.versions) return null;
+      const deprecated: Record<string, string> = {};
+      for (const [v, meta] of Object.entries(res.versions)) {
+        if (typeof meta.deprecated === "string" && meta.deprecated) deprecated[v] = meta.deprecated;
+      }
+      // npm no tiene "yanked": una versión retirada (unpublish) desaparece del registro.
+      return { versions: Object.keys(res.versions), deprecated, yanked: {} };
     },
   },
   remediation,

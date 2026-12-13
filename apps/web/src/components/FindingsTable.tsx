@@ -188,7 +188,16 @@ export function FindingsTable({
                     <ul className="space-y-1.5">
                       {x.vulnerabilities.map((v) => (
                         <li key={v.id} className="flex items-start gap-2">
-                          <SeverityBadge severity={v.severity} score={v.cvss} />
+                          {v.malicious ? (
+                            <span
+                              className="shrink-0 rounded bg-red-700 px-1.5 py-0.5 text-xs font-semibold text-white"
+                              title="Paquete malicioso: elimínalo"
+                            >
+                              ⛔ Malware
+                            </span>
+                          ) : (
+                            <SeverityBadge severity={v.severity} score={v.cvss} />
+                          )}
                           <button onClick={() => onSelect(v)} className="text-left hover:underline">
                             <span className="font-mono text-xs">{v.id}</span>{" "}
                             <span className="text-zinc-600 dark:text-zinc-300">{v.summary}</span>

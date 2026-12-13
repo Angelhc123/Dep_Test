@@ -134,6 +134,7 @@ export function renderPdf(r: ScanReport): Promise<Buffer> {
     ),
     [`${s.vulnerableDependencies}/${s.dependencies}`, "Vulnerables"],
     [`${s.direct}/${s.transitive}`, "Directas/transitivas"],
+    ...(s.malware ? [[String(s.malware), "Maliciosos", "#b91c1c"] as [string, string, string]] : []),
   ];
   const boxW = width / stats.length;
   const top = doc.y;
@@ -152,6 +153,12 @@ export function renderPdf(r: ScanReport): Promise<Buffer> {
   });
   doc.x = MARGIN;
   doc.y = top + 42;
+
+  if (r.alerts?.length) {
+    heading("Alertas de salud", 12);
+    const LEVEL = { critical: "CRÍTICA", high: "ALTA", warning: "AVISO", info: "INFO" } as const;
+    for (const al of r.alerts) body(`• [${LEVEL[al.level]}] ${al.message}${al.id ? ` (${al.id})` : ""}`, 9);
+  }
 
   if (r.warnings.length) {
     heading("Advertencias", 12);

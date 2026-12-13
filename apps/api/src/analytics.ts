@@ -62,6 +62,7 @@ export const STAGES: [number, string][] = [
   [65, "Enriquecer con NVD"],
   [75, "Analizar"],
   [85, "Calcular soluciones"],
+  [92, "Revisar estado en el registro"],
 ];
 
 type Row = Record<string, string | number | null>;

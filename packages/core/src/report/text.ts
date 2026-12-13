@@ -38,6 +38,7 @@ export function renderText(r: ScanReport, color = true): string {
       .map((k) => c(SEV_COLOR[k], `${k} ${s.bySeverity[k]}`))
       .join(" · ")}`,
   );
+  if (s.malware) lines.push(c(COLORS.red + COLORS.bold, `Paquetes maliciosos: ${s.malware}`));
   lines.push("");
 
   if (r.findings.length) {
@@ -67,6 +68,22 @@ export function renderText(r: ScanReport, color = true): string {
     }
   } else {
     lines.push(c(COLORS.green, "No se encontraron vulnerabilidades conocidas."));
+  }
+
+  if (r.alerts?.length) {
+    lines.push("", c(COLORS.bold, `Alertas de salud (${r.alerts.length}):`));
+    const LEVEL = { critical: "CRÍTICA", high: "ALTA", warning: "AVISO", info: "INFO" } as const;
+    const LEVEL_COLOR = {
+      critical: COLORS.red + COLORS.bold,
+      high: COLORS.red,
+      warning: COLORS.yellow,
+      info: COLORS.dim,
+    };
+    for (const a of r.alerts) {
+      lines.push(
+        `  ${c(LEVEL_COLOR[a.level], pad(LEVEL[a.level], 8))} ${a.message}${a.id ? ` [${a.id}]` : ""}`,
+      );
+    }
   }
 
   if (r.warnings.length) {

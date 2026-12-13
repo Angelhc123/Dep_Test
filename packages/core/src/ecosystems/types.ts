@@ -1,4 +1,5 @@
 import type { Dependency, Ecosystem, ProjectFiles, Remediation } from "../domain/types.js";
+import type { PackageInfo } from "../sources/ports.js";
 
 /** Reglas de versión de un ecosistema (semver, PEP 440, Maven…). */
 export interface VersionScheme {
@@ -60,8 +61,8 @@ export interface RemediationPlan {
 }
 
 export interface RegistryAdapter {
-  /** Versiones publicadas (sin las retiradas). null si el paquete no existe. */
-  listVersions(name: string, http: { fetchImpl?: typeof fetch }): Promise<string[] | null>;
+  /** Versiones publicadas y su estado (deprecada, retirada). null si el paquete no existe. */
+  packageInfo(name: string, http: { fetchImpl?: typeof fetch }): Promise<PackageInfo | null>;
 }
 
 /**

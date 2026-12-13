@@ -52,10 +52,42 @@ export interface Vulnerability {
   cwes?: string[];
   /** De qué fuente salió cada dato (trazabilidad; ver docs/PLAN_AMPLIACION.md §5). */
   provenance?: Provenance;
+  /** Paquete malicioso (aviso MAL- de OpenSSF en OSV): no es una falla, es el paquete entero. */
+  malicious?: boolean;
 }
 
 /** Dato del hallazgo → fuente que lo aportó ("osv", "nvd", "cisa-kev"…). */
 export type Provenance = Partial<Record<"exists" | "cvss" | "cwe" | "fixed", string>>;
+
+/** Tipo de alerta de salud (docs/PLAN_AMPLIACION.md §8). */
+export type HealthAlertKind =
+  | "malware"
+  | "deprecated"
+  | "yanked"
+  | "eol"
+  | "unmaintained"
+  | "low-scorecard"
+  | "license"
+  | "unpinned-action";
+
+/**
+ * Alerta de salud: algo que conviene revisar aunque no sea una vulnerabilidad.
+ * Va en `report.alerts` y no altera `summary.bySeverity` (salvo malware, que también es hallazgo).
+ */
+export interface HealthAlert {
+  kind: HealthAlertKind;
+  level: "critical" | "high" | "warning" | "info";
+  /** Paquete afectado (alertas de dependencias). */
+  dependency?: { name: string; ecosystem: Ecosystem; version: string | null; direct: boolean };
+  /** Producto afectado (fin de soporte de runtimes, frameworks o imágenes). */
+  product?: { name: string; version: string };
+  message: string;
+  /** Fuente que la originó ("osv", "registry:npm"…). */
+  source: string;
+  /** ID del aviso cuando lo hay (p. ej. MAL-2024-1234, el mismo que en el hallazgo). */
+  id?: string;
+  url?: string;
+}
 
 /** Estado de una fuente de datos durante el escaneo. */
 export type SourceStatus = "ok" | "disabled" | "unavailable" | "partial";
@@ -127,6 +159,10 @@ export interface ScanSummary {
   /** Fallas únicas (tras deduplicar) por severidad. */
   bySeverity: Record<Severity, number>;
   risk: Risk;
+  /** Paquetes maliciosos (no se cuentan en bySeverity). Ausente en reportes anteriores. */
+  malware?: number;
+  /** Alertas de salud (incluye las de malware). Ausente en reportes anteriores. */
+  alerts?: number;
 }
 
 export interface ScanTarget {
@@ -152,6 +188,8 @@ export interface ScanReport {
   reportVersion?: number;
   /** Estado de cada fuente de datos consultada (osv, nvd, registry…). */
   sourcesStatus?: Record<string, SourceStatus>;
+  /** Alertas de salud (malware, deprecados, versiones retiradas…). Ausente en reportes anteriores. */
+  alerts?: HealthAlert[];
 }
 
 /** Versión actual del formato de ScanReport. */

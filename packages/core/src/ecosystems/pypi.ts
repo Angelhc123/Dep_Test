@@ -51,7 +51,7 @@ function resolve(ctx: ResolveContext) {
 }
 
 interface PyPiProject {
-  releases?: Record<string, { yanked?: boolean }[]>;
+  releases?: Record<string, { yanked?: boolean; yanked_reason?: string | null }[]>;
 }
 
 export const pypiPlugin: EcosystemPlugin = {
@@ -80,14 +80,20 @@ export const pypiPlugin: EcosystemPlugin = {
   isManifest: isRequirementsFile,
   resolve,
   registry: {
-    async listVersions(name, { fetchImpl }) {
+    async packageInfo(name, { fetchImpl }) {
       const res = await httpJson<PyPiProject>(`https://pypi.org/pypi/${encodeURIComponent(name)}/json`, {
         fetchImpl,
       });
       if (!res?.releases) return null;
-      return Object.entries(res.releases)
-        .filter(([, files]) => files.length === 0 || files.some((f) => !f.yanked))
-        .map(([v]) => v);
+      const versions: string[] = [];
+      const yanked: Record<string, string> = {};
+      for (const [v, files] of Object.entries(res.releases)) {
+        // Retirada si todos sus archivos lo están (PEP 592).
+        if (files.length > 0 && files.every((f) => f.yanked)) yanked[v] = files[0]?.yanked_reason ?? "";
+        else versions.push(v);
+      }
+      // PyPI no tiene "deprecated" por versión.
+      return { versions, deprecated: {}, yanked };
     },
   },
   remediation: ({ dep, recommended }) => ({

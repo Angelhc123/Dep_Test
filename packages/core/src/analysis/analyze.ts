@@ -32,6 +32,9 @@ export interface DependencyVuln {
   affected: OsvAffected[];
 }
 
+/** Aviso de paquete malicioso: base de datos OpenSSF Malicious Packages (IDs MAL-) publicada en OSV. */
+export const isMalwareId = (id: string) => id.startsWith("MAL-");
+
 export function normalizeVulnerability(osv: OsvVulnerability, dep: Dependency): DependencyVuln {
   const affected = affectedFor(osv, dep.ecosystem, dep.name);
   let severity: Severity = "unknown";
@@ -56,10 +59,12 @@ export function normalizeVulnerability(osv: OsvVulnerability, dep: Dependency): 
     cvssVector = osv.severity?.[0]?.score;
   }
 
+  const aliases = [...new Set([osv.id, ...(osv.aliases ?? [])])];
+  const malicious = aliases.some(isMalwareId);
   return {
     vuln: {
       id: osv.id,
-      aliases: [...new Set([osv.id, ...(osv.aliases ?? [])])],
+      aliases,
       summary: osv.summary?.trim() || osv.details?.split("\n")[0]?.slice(0, 200) || osv.id,
       details: osv.details,
       severity,
@@ -76,13 +81,20 @@ export function normalizeVulnerability(osv: OsvVulnerability, dep: Dependency): 
         ...(severitySource !== "none" ? { cvss: "osv" } : {}),
         ...(osv.database_specific?.cwe_ids?.length ? { cwe: "osv" } : {}),
       },
+      ...(malicious ? { malicious: true } : {}),
     },
     affected,
   };
 }
 
+/** ID canónico: CVE, luego GHSA; en malware, el MAL- (es el que identifica la alerta). */
 function canonicalId(ids: string[]): string {
-  return ids.find((i) => i.startsWith("CVE-")) ?? ids.find((i) => i.startsWith("GHSA-")) ?? ids[0]!;
+  return (
+    ids.find(isMalwareId) ??
+    ids.find((i) => i.startsWith("CVE-")) ??
+    ids.find((i) => i.startsWith("GHSA-")) ??
+    ids[0]!
+  );
 }
 
 /**
@@ -132,6 +144,7 @@ export function dedupe(items: DependencyVuln[], ecosystem: Dependency["ecosystem
         fixedIn: fixed,
         references: [...new Set(group.flatMap((g) => g.vuln.references))].slice(0, 20),
         cwes: [...new Set(group.flatMap((g) => g.vuln.cwes ?? []))],
+        ...(aliases.some(isMalwareId) ? { malicious: true } : {}),
       },
       affected: group.flatMap((g) => g.affected),
     };
@@ -197,14 +210,18 @@ export function buildFinding(dep: Dependency, items: DependencyVuln[]): Finding 
     minSafeVersion: version,
     majorBump: curMajor !== null && newMajor !== null && newMajor > curMajor,
     unfixed,
-    risk: riskOf(maxSeverity),
+    // Un paquete malicioso es siempre riesgo alto, aunque su aviso no traiga severidad (P0, §9).
+    risk: vulns.some((v) => v.malicious) ? "red" : riskOf(maxSeverity),
   };
 }
+
+const hasMalware = (f: Finding) => f.vulnerabilities.some((v) => v.malicious);
 
 /** Orden de prioridad: severidad, directas primero, CVSS, nombre. */
 export function sortFindings(findings: Finding[]): Finding[] {
   return [...findings].sort(
     (a, b) =>
+      Number(hasMalware(b)) - Number(hasMalware(a)) ||
       severityRank(b.maxSeverity) - severityRank(a.maxSeverity) ||
       Number(b.dependency.direct) - Number(a.dependency.direct) ||
       (b.vulnerabilities[0]?.cvss ?? 0) - (a.vulnerabilities[0]?.cvss ?? 0) ||
@@ -215,8 +232,14 @@ export function sortFindings(findings: Finding[]): Finding[] {
 export function summarize(dependencies: Dependency[], findings: Finding[]): ScanSummary {
   const bySeverity: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
   const seen = new Set<string>();
+  const malware = new Set<string>();
   for (const f of findings) {
     for (const v of f.vulnerabilities) {
+      // El malware se cuenta aparte: no es una falla con severidad (no se cuenta dos veces).
+      if (v.malicious) {
+        malware.add(v.id);
+        continue;
+      }
       if (seen.has(v.id)) continue;
       seen.add(v.id);
       bySeverity[v.severity]++;
@@ -233,7 +256,8 @@ export function summarize(dependencies: Dependency[], findings: Finding[]): Scan
     unresolved: dependencies.filter((d) => d.resolved === null).length,
     vulnerableDependencies: findings.length,
     bySeverity,
-    risk: worst === null ? "green" : riskOf(worst),
+    risk: malware.size ? "red" : worst === null ? "green" : riskOf(worst),
+    malware: malware.size,
   };
 }
 
@@ -242,6 +266,8 @@ export type FailThreshold = "critical" | "high" | "medium" | "low" | "none";
 
 export function shouldFail(summary: ScanSummary, threshold: FailThreshold): boolean {
   if (threshold === "none") return false;
+  // Un paquete malicioso hace fallar con cualquier umbral.
+  if (summary.malware) return true;
   const order: Severity[] = ["critical", "high", "medium", "low"];
   const limit = order.indexOf(threshold);
   return order.slice(0, limit + 1).some((s) => summary.bySeverity[s] > 0);

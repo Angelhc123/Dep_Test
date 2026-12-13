@@ -140,6 +140,18 @@ export function renderHtml(r: ScanReport): string {
         `<div class="card"><div class="n sev-${k}">${s.bySeverity[k]}</div><div>${SEV_LABEL[k]}</div></div>`,
     )
     .join("");
+  const ALERT_LEVEL = { critical: "Crítica", high: "Alta", warning: "Aviso", info: "Info" } as const;
+  const ALERT_CLASS = { critical: "critical", high: "high", warning: "medium", info: "low" } as const;
+  const alerts = r.alerts?.length
+    ? `<section><h2>Alertas de salud</h2><p class="muted">No son vulnerabilidades con CVE (salvo el malware): paquetes maliciosos, deprecados o con la versión retirada del registro.</p><div class="table"><table><tbody>${r.alerts
+        .map(
+          (a) =>
+            `<tr><td><span class="sev ${ALERT_CLASS[a.level]}">${ALERT_LEVEL[a.level]}</span></td><td>${esc(a.message)}${
+              a.id ? ` <code>${a.url ? `<a href="${esc(a.url)}">${esc(a.id)}</a>` : esc(a.id)}</code>` : ""
+            }</td></tr>`,
+        )
+        .join("")}</tbody></table></div></section>`
+    : "";
   const warnings = r.warnings.length
     ? `<section><h2>Advertencias</h2><ul>${r.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></section>`
     : "";
@@ -177,7 +189,12 @@ ul{margin:0;padding-left:18px}li{margin:3px 0}.sev{font-size:11px;font-weight:70
 <p><span class="risk"><span class="dot ${s.risk}"></span>${RISK_LABEL[s.risk]}</span></p>
 <div class="cards">${counts}
 <div class="card"><div class="n">${s.vulnerableDependencies}/${s.dependencies}</div><div>Dependencias vulnerables</div></div>
-<div class="card"><div class="n">${s.direct}/${s.transitive}</div><div>Directas / transitivas</div></div></div>
+<div class="card"><div class="n">${s.direct}/${s.transitive}</div><div>Directas / transitivas</div></div>${
+    s.malware
+      ? `<div class="card"><div class="n sev-critical">${s.malware}</div><div>Paquetes maliciosos</div></div>`
+      : ""
+  }</div>
+${alerts}
 ${warnings}
 ${findings}
 <section><h2>Limitaciones</h2><ul class="muted">

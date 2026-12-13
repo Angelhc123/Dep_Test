@@ -6,11 +6,13 @@ import {
   sortFindings,
   summarize,
 } from "./analysis/analyze.js";
+import { malwareAlerts, registryAlerts, sortAlerts } from "./analysis/health.js";
 import { buildRemediation } from "./analysis/remediation.js";
 import {
   REPORT_VERSION,
   type Dependency,
   type Finding,
+  type HealthAlert,
   type ProjectFiles,
   type ScanReport,
   type ScanTarget,
@@ -29,6 +31,9 @@ import type {
 
 export const SCANNER_VERSION = "0.1.0";
 
+/** Máximo de paquetes cuyo estado se revisa en el registro por escaneo (directas primero). */
+export const MAX_HEALTH_PACKAGES = 400;
+
 export interface ScanSources {
   osv: VulnSource;
   nvd?: CveEnricher;
@@ -44,6 +49,8 @@ export interface ScanOptions {
   includeDev?: boolean;
   /** Calcular soluciones: versiones seguras, comandos y mitigaciones (por defecto true). */
   remediation?: boolean;
+  /** Revisar en el registro si la versión instalada está deprecada o retirada (por defecto true). */
+  health?: boolean;
   /** Avance para la interfaz: etapa y porcentaje aproximado. */
   onProgress?: (stage: string, percent: number) => void;
 }
@@ -161,6 +168,45 @@ export async function scanProject(
       );
   }
 
+  // Alertas de salud: malware (ya detectado por OSV) y estado de la versión en el registro.
+  const alerts: HealthAlert[] = malwareAlerts(findings);
+  const registry = sources.registry;
+  if (opts.health !== false && registry?.packageInfo) {
+    const unique = new Map<string, Dependency[]>();
+    for (const d of deps) {
+      if (!d.resolved) continue;
+      const k = `${d.ecosystem}|${d.name}`;
+      unique.set(k, [...(unique.get(k) ?? []), d]);
+    }
+    // Directas primero; el tope evita miles de consultas en lockfiles enormes.
+    const packages = [...unique.values()].sort(
+      (a, b) => Number(b.some((d) => d.direct)) - Number(a.some((d) => d.direct)),
+    );
+    const checked = packages.slice(0, MAX_HEALTH_PACKAGES);
+    progress(`Revisando el estado de ${checked.length} paquetes en el registro`, 92);
+    let failed = 0;
+    await mapLimit(checked, 8, async (group) => {
+      const first = group[0]!;
+      const info = await registry.packageInfo!(first.ecosystem, first.name).catch(() => {
+        failed++;
+        return null;
+      });
+      // Una alerta por versión instalada distinta (no por cada aparición en el árbol).
+      const seen = new Set<string>();
+      for (const d of group) {
+        if (seen.has(d.resolved!)) continue;
+        seen.add(d.resolved!);
+        alerts.push(...registryAlerts(d, info));
+      }
+    });
+    if (failed && sourcesStatus.registry === "ok")
+      sourcesStatus.registry = failed === checked.length ? "unavailable" : "partial";
+    if (packages.length > checked.length)
+      warnings.push(
+        `Estado en el registro (deprecados, retirados) revisado solo en ${checked.length} de ${packages.length} paquetes`,
+      );
+  }
+
   const unresolved = deps.filter((d) => !d.resolved).length;
   if (unresolved)
     warnings.push(`${unresolved} dependencia(s) sin versión determinable no se pudieron verificar`);
@@ -174,12 +220,13 @@ export async function scanProject(
     scannerVersion: SCANNER_VERSION,
     target: opts.target,
     manifests: resolved.manifests,
-    summary: summarize(deps, findings),
+    summary: { ...summarize(deps, findings), alerts: alerts.length },
     findings,
     dependencies: deps,
     warnings,
     durationMs: Date.now() - started,
     reportVersion: REPORT_VERSION,
     sourcesStatus,
+    alerts: sortAlerts(alerts),
   };
 }

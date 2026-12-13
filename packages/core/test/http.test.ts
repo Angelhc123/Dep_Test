@@ -39,9 +39,9 @@ describe("httpJson", () => {
   it("lanza HttpError tras agotar los reintentos en 429", async () => {
     vi.useFakeTimers();
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse(429, {}));
-    const assertion = expect(httpJson("https://example.com", { fetchImpl, retries: 1 })).rejects.toBeInstanceOf(
-      HttpError,
-    );
+    const assertion = expect(
+      httpJson("https://example.com", { fetchImpl, retries: 1 }),
+    ).rejects.toBeInstanceOf(HttpError);
     await vi.advanceTimersByTimeAsync(5000);
     await assertion;
     expect(fetchImpl).toHaveBeenCalledTimes(2);

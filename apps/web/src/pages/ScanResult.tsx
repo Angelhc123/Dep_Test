@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Finding, Vulnerability } from "@depscan/core";
+import { AlertsPanel } from "../components/AlertsPanel";
 import { DependenciesTable } from "../components/DependenciesTable";
 import { FindingsTable } from "../components/FindingsTable";
 import { RemediationDrawer } from "../components/RemediationDrawer";
@@ -123,6 +124,9 @@ export function ScanResult({ id }: { id: string }) {
           )}
         </Card>
       </div>
+
+      {/* Reportes guardados antes de la Fase 1 no tienen alertas. */}
+      <AlertsPanel alerts={r.alerts ?? []} />
 
       <div>
         <div className="mb-3 flex gap-4 border-b border-zinc-200 dark:border-zinc-800" role="tablist">

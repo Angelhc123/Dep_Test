@@ -331,6 +331,9 @@ export class Telemetry {
     };
     const registry: RegistrySource | undefined = sources.registry && {
       listVersions: (e, n) => this.measure("registry", () => sources.registry!.listVersions(e, n)),
+      ...(sources.registry.packageInfo
+        ? { packageInfo: (e, n) => this.measure("registry", () => sources.registry!.packageInfo!(e, n)) }
+        : {}),
     };
     return { osv: wrappedOsv, ...(nvd ? { nvd } : {}), ...(registry ? { registry } : {}) };
   }
