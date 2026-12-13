@@ -4,8 +4,8 @@
 > las descripciones se mantienen en el script y la estructura se lee del esquema real de SQLite.
 
 - **Motor:** SQLite (módulo nativo `node:sqlite`), archivo `$DATA_DIR/depscan.db`
-- **Versión del esquema (PRAGMA user_version):** 2
-- **Tablas:** 5
+- **Versión del esquema (PRAGMA user_version):** 3
+- **Tablas:** 7
 
 ## Resumen
 
@@ -16,6 +16,8 @@
 | [users](#users) | Cuentas de usuario creadas al iniciar sesión con Google o GitHub. | 5 |
 | [identities](#identities) | Proveedores de identidad vinculados a cada usuario (una cuenta puede tener Google y GitHub). | 8 |
 | [sessions](#sessions) | Sesiones de navegador (anónimas o de usuario), referenciadas por la cookie de sesión. | 5 |
+| [consents](#consents) | Consentimientos del titular (Ley 29733), por tipo y versión de la política de privacidad. | 5 |
+| [admin_audit](#admin_audit) | Auditoría: cada consulta del administrador a la telemetría (se conserva 1 año). | 4 |
 
 ## scans
 
@@ -38,6 +40,7 @@ Historial de escaneos. Guarda el resumen para el listado y el reporte completo e
 
 | Índice | Columnas | Único |
 |---|---|---|
+| scans_created | created_at | No |
 | scans_owner | owner, created_at DESC | No |
 | scans_created_at | created_at DESC | No |
 
@@ -96,10 +99,40 @@ Sesiones de navegador (anónimas o de usuario), referenciadas por la cookie de s
 | expires_at | INTEGER | No |  |  | Expiración en milisegundos desde época Unix. |
 | data | TEXT | No | '{}' |  | Datos auxiliares de la sesión en JSON (p. ej., estado OAuth). |
 
+## consents
+
+Consentimientos del titular (Ley 29733), por tipo y versión de la política de privacidad.
+
+| Columna | Tipo | Nulo | Por defecto | Clave | Descripción |
+|---|---|---|---|---|---|
+| user_id | TEXT | No |  | PK, FK → users(id) ON DELETE CASCADE | Usuario titular del consentimiento (se borra con la cuenta). |
+| kind | TEXT | No |  | PK | Tipo de consentimiento: analytics (estadísticas de uso). |
+| granted | INTEGER | No |  |  | 1 si lo otorgó; 0 si lo rechazó o retiró. |
+| policy_version | TEXT | No |  |  | Versión de la política de privacidad aceptada; si cambia, se vuelve a preguntar. |
+| updated_at | TEXT | No |  |  | Fecha de la última respuesta (ISO 8601, UTC). |
+
+## admin_audit
+
+Auditoría: cada consulta del administrador a la telemetría (se conserva 1 año).
+
+| Columna | Tipo | Nulo | Por defecto | Clave | Descripción |
+|---|---|---|---|---|---|
+| at | TEXT | No |  |  | Fecha y hora del acceso (ISO 8601, UTC). |
+| admin_user_id | TEXT | No |  |  | Administrador que consultó. |
+| action | TEXT | No |  |  | Acción realizada (p. ej., metrics). |
+| target | TEXT | Sí |  |  | Recurso consultado (ruta). |
+
+**Índices**
+
+| Índice | Columnas | Único |
+|---|---|---|
+| admin_audit_at | at | No |
+
 ## Relaciones
 
 ```mermaid
 erDiagram
   users ||--o{ identities : "user_id"
   users ||--o{ sessions : "user_id"
+  users ||--o{ consents : "user_id"
 ```

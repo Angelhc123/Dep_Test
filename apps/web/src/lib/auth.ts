@@ -23,3 +23,26 @@ export function startLogin(
 ) {
   window.location.href = api.loginUrl(provider, returnTo || "/#/");
 }
+
+export function useConsent(enabled: boolean) {
+  return useQuery({ queryKey: ["consent"], queryFn: api.consent, enabled, staleTime: 300_000 });
+}
+
+export function useSetConsent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.setConsent,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["consent"] }),
+  });
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.deleteAccount,
+    onSuccess: () => {
+      qc.clear();
+      window.location.hash = "/";
+    },
+  });
+}

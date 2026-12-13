@@ -15,6 +15,8 @@ const TABLAS = {
   users: "Cuentas de usuario creadas al iniciar sesión con Google o GitHub.",
   identities: "Proveedores de identidad vinculados a cada usuario (una cuenta puede tener Google y GitHub).",
   sessions: "Sesiones de navegador (anónimas o de usuario), referenciadas por la cookie de sesión.",
+  consents: "Consentimientos del titular (Ley 29733), por tipo y versión de la política de privacidad.",
+  admin_audit: "Auditoría: cada consulta del administrador a la telemetría (se conserva 1 año).",
 };
 
 const COLUMNAS = {
@@ -58,6 +60,19 @@ const COLUMNAS = {
     created_at: "Creación en milisegundos desde época Unix.",
     expires_at: "Expiración en milisegundos desde época Unix.",
     data: "Datos auxiliares de la sesión en JSON (p. ej., estado OAuth).",
+  },
+  consents: {
+    user_id: "Usuario titular del consentimiento (se borra con la cuenta).",
+    kind: "Tipo de consentimiento: analytics (estadísticas de uso).",
+    granted: "1 si lo otorgó; 0 si lo rechazó o retiró.",
+    policy_version: "Versión de la política de privacidad aceptada; si cambia, se vuelve a preguntar.",
+    updated_at: "Fecha de la última respuesta (ISO 8601, UTC).",
+  },
+  admin_audit: {
+    at: "Fecha y hora del acceso (ISO 8601, UTC).",
+    admin_user_id: "Administrador que consultó.",
+    action: "Acción realizada (p. ej., metrics).",
+    target: "Recurso consultado (ruta).",
   },
 };
 

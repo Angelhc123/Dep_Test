@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { startLogin, useLogout, useMe } from "../lib/auth";
+import { api } from "../lib/api";
+import { startLogin, useDeleteAccount, useLogout, useMe } from "../lib/auth";
 
 export function UserMenu() {
   const me = useMe();
   const logout = useLogout();
+  const deleteAccount = useDeleteAccount();
   const [open, setOpen] = useState(false);
+  // Borrar la cuenta pide un segundo clic de confirmación (sin diálogos del navegador).
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setConfirmDelete(false);
+      return;
+    }
     const onClick = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
@@ -92,6 +99,28 @@ export function UserMenu() {
               Vincular Google
             </button>
           )}
+          <hr className="my-1 border-zinc-200 dark:border-zinc-800" />
+          <a
+            href="#/privacidad"
+            onClick={() => setOpen(false)}
+            className="block rounded px-2 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            Privacidad y consentimiento
+          </a>
+          <a
+            href={api.exportMyDataUrl}
+            download
+            className="block rounded px-2 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            Descargar mis datos
+          </a>
+          <button
+            disabled={deleteAccount.isPending}
+            onClick={() => (confirmDelete ? deleteAccount.mutate() : setConfirmDelete(true))}
+            className="block w-full rounded px-2 py-1.5 text-left text-red-600 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            {confirmDelete ? "Confirmar: borrar cuenta y escaneos" : "Eliminar mi cuenta"}
+          </button>
           <hr className="my-1 border-zinc-200 dark:border-zinc-800" />
           <button
             onClick={() => logout.mutate()}

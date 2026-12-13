@@ -1,3 +1,4 @@
+import { ConsentBanner } from "./components/ConsentBanner";
 import { UserMenu } from "./components/UserMenu";
 import { useMe } from "./lib/auth";
 import { About } from "./pages/About";
@@ -7,6 +8,7 @@ import { GithubRepos } from "./pages/GithubRepos";
 import { History } from "./pages/History";
 import { Login } from "./pages/Login";
 import { NewScan } from "./pages/NewScan";
+import { Privacy } from "./pages/Privacy";
 import { ScanResult } from "./pages/ScanResult";
 import { Status } from "./pages/Status";
 import { useRoute } from "./lib/router";
@@ -71,6 +73,7 @@ export function App() {
         {route.page === "about" && <About />}
         {route.page === "status" && <Status />}
         {route.page === "extension" && <Extension />}
+        {route.page === "privacy" && <Privacy />}
       </main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-zinc-500">
         Datos de{" "}
@@ -81,8 +84,12 @@ export function App() {
         <a className="underline" href="https://nvd.nist.gov" target="_blank" rel="noreferrer">
           NVD
         </a>
-        .
+        . ·{" "}
+        <a className="underline" href="#/privacidad">
+          Privacidad
+        </a>
       </footer>
+      <ConsentBanner />
     </div>
   );
 }

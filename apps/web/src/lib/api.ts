@@ -103,6 +103,11 @@ export interface Metrics {
   }[];
 }
 
+export interface ConsentState {
+  policyVersion: string;
+  consents: { kind: "analytics"; granted: boolean | null; updatedAt: string | null }[];
+}
+
 export const api = {
   health: () => request<Health>("/api/health"),
   metrics: () => request<Metrics>("/api/metrics"),
@@ -123,4 +128,10 @@ export const api = {
   reportHtmlUrl: (id: string, download = false) =>
     `/api/scans/${enc(id)}/report.html${download ? "?download=1" : ""}`,
   reportPdfUrl: (id: string) => `/api/scans/${enc(id)}/report.pdf`,
+  // Privacidad (Ley 29733): derechos de acceso, cancelación y consentimiento.
+  exportMyDataUrl: "/api/me/export",
+  deleteAccount: () => request<void>("/api/me", { method: "DELETE" }),
+  consent: () => request<ConsentState>("/api/me/consent"),
+  setConsent: (granted: boolean) =>
+    request<void>("/api/me/consent", { method: "PUT", body: JSON.stringify({ kind: "analytics", granted }) }),
 };

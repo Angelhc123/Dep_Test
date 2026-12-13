@@ -104,7 +104,55 @@ const MIGRATIONS: string[][] = [
     `ALTER TABLE scans ADD COLUMN private INTEGER NOT NULL DEFAULT 0`,
     `CREATE INDEX scans_owner ON scans(owner, created_at DESC)`,
   ],
+  [
+    // Privacidad (Ley 29733): consentimiento para analíticas y auditoría de accesos del administrador.
+    `CREATE TABLE consents (
+       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       kind TEXT NOT NULL,
+       granted INTEGER NOT NULL,
+       policy_version TEXT NOT NULL,
+       updated_at TEXT NOT NULL,
+       PRIMARY KEY (user_id, kind)
+     )`,
+    `CREATE TABLE admin_audit (
+       at TEXT NOT NULL,
+       admin_user_id TEXT NOT NULL,
+       action TEXT NOT NULL,
+       target TEXT
+     )`,
+    `CREATE INDEX admin_audit_at ON admin_audit(at)`,
+    `CREATE INDEX scans_created ON scans(created_at)`,
+  ],
 ];
+
+/** Plazos de conservación (docs/PLAN_AMPLIACION.md §13.2). */
+export const RETENTION = {
+  /** Escaneos de sesiones anónimas. */
+  anonymousScansDays: 30,
+  /** Registro de auditoría del administrador. */
+  adminAuditDays: 365,
+} as const;
+
+const DAY_MS = 86_400_000;
+
+export type ConsentKind = "analytics";
+
+export interface Consent {
+  kind: ConsentKind;
+  granted: boolean;
+  policyVersion: string;
+  updatedAt: string;
+}
+
+/** Copia de los datos personales de un usuario (derecho de acceso). Nunca incluye tokens. */
+export interface UserExport {
+  exportedAt: string;
+  user: User;
+  identities: { provider: Provider; login: string | null; email: string | null; scopes: string | null }[];
+  consents: Consent[];
+  scans: { id: string; createdAt: string; target: string; source: string; risk: string; private: boolean }[];
+  activeSessions: number;
+}
 
 type Row = Record<string, string | number | null>;
 
@@ -382,10 +430,122 @@ export class Database {
     };
   }
 
-  purgeExpired(): void {
-    const now = Date.now();
+  // ---------- Privacidad ----------
+
+  getConsents(userId: string): Consent[] {
+    return (
+      this.db
+        .prepare(
+          "SELECT kind, granted, policy_version, updated_at FROM consents WHERE user_id = ? ORDER BY kind",
+        )
+        .all(userId) as Row[]
+    ).map((r) => ({
+      kind: String(r.kind) as ConsentKind,
+      granted: Number(r.granted) === 1,
+      policyVersion: String(r.policy_version),
+      updatedAt: String(r.updated_at),
+    }));
+  }
+
+  setConsent(userId: string, kind: ConsentKind, granted: boolean, policyVersion: string): Consent {
+    const updatedAt = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO consents (user_id, kind, granted, policy_version, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, kind) DO UPDATE SET granted = excluded.granted,
+           policy_version = excluded.policy_version, updated_at = excluded.updated_at`,
+      )
+      .run(userId, kind, granted ? 1 : 0, policyVersion, updatedAt);
+    return { kind, granted, policyVersion, updatedAt };
+  }
+
+  recordAdminAccess(adminUserId: string, action: string, target: string | null): void {
+    this.db
+      .prepare("INSERT INTO admin_audit (at, admin_user_id, action, target) VALUES (?, ?, ?, ?)")
+      .run(new Date().toISOString(), adminUserId, action, target);
+  }
+
+  adminAudit(limit = 100): { at: string; adminUserId: string; action: string; target: string | null }[] {
+    return (this.db.prepare("SELECT * FROM admin_audit ORDER BY at DESC LIMIT ?").all(limit) as Row[]).map(
+      (r) => ({
+        at: String(r.at),
+        adminUserId: String(r.admin_user_id),
+        action: String(r.action),
+        target: r.target === null ? null : String(r.target),
+      }),
+    );
+  }
+
+  /** Derecho de acceso: todos los datos personales del usuario, sin tokens. */
+  exportUser(userId: string): UserExport | null {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    const scans = (
+      this.db
+        .prepare(
+          "SELECT id, created_at, target_name, source, risk, private FROM scans WHERE owner = ? ORDER BY created_at DESC",
+        )
+        .all(`user:${userId}`) as Row[]
+    ).map((r) => ({
+      id: String(r.id),
+      createdAt: String(r.created_at),
+      target: String(r.target_name),
+      source: String(r.source),
+      risk: String(r.risk),
+      private: Number(r.private) === 1,
+    }));
+    const activeSessions = (
+      this.db
+        .prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires_at > ?")
+        .get(userId, Date.now()) as { n: number }
+    ).n;
+    return {
+      exportedAt: new Date().toISOString(),
+      user,
+      identities: this.identitiesOf(userId).map((i) => ({
+        provider: i.provider,
+        login: i.login,
+        email: i.email,
+        scopes: i.scopes,
+      })),
+      consents: this.getConsents(userId),
+      scans,
+      activeSessions,
+    };
+  }
+
+  /**
+   * Derecho de cancelación: borra al usuario y todo lo suyo. identities, sessions y consents
+   * se borran en cascada (FOREIGN KEY … ON DELETE CASCADE); los escaneos se borran aquí.
+   */
+  deleteUser(userId: string): { scans: number } {
+    this.db.exec("BEGIN");
+    try {
+      const scans = Number(
+        this.db.prepare("DELETE FROM scans WHERE owner = ?").run(`user:${userId}`).changes,
+      );
+      this.db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+      this.db.exec("COMMIT");
+      return { scans };
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+
+  purgeExpired(now = Date.now()): { anonymousScans: number; adminAudit: number } {
     this.db.prepare("DELETE FROM cache WHERE expires_at < ?").run(now);
     this.db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
+    const iso = (days: number) => new Date(now - days * DAY_MS).toISOString();
+    const anonymousScans = Number(
+      this.db
+        .prepare("DELETE FROM scans WHERE owner LIKE 'anon:%' AND created_at < ?")
+        .run(iso(RETENTION.anonymousScansDays)).changes,
+    );
+    const adminAudit = Number(
+      this.db.prepare("DELETE FROM admin_audit WHERE at < ?").run(iso(RETENTION.adminAuditDays)).changes,
+    );
+    return { anonymousScans, adminAudit };
   }
 
   close(): void {

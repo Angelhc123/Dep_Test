@@ -23,6 +23,7 @@ import { randomToken, TokenCipher } from "./auth/crypto.js";
 import { ensureSession, githubTokenOf, ownerKey, registerAuth, type AuthContext } from "./auth/routes.js";
 import { isAdmin, type Config } from "./config.js";
 import { Database, type StoredScan } from "./db.js";
+import { anonymizeIp, registerPrivacy } from "./privacy.js";
 import { renderPdf } from "./report/pdf.js";
 import { Telemetry, toPrometheus } from "./telemetry.js";
 
@@ -97,6 +98,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       level: config.logLevel,
       // Nunca se registran cookies ni tokens, aunque un serializador los incluya.
       redact: ["req.headers.cookie", "req.headers.authorization", 'res.headers["set-cookie"]'],
+      // La IP se guarda anonimizada (último octeto a 0): minimización de datos (Ley 29733).
+      serializers: {
+        req: (req: FastifyRequest) => ({
+          method: req.method,
+          url: req.url,
+          remoteAddress: anonymizeIp(req.ip),
+        }),
+      },
       ...(deps.logStream ? { stream: deps.logStream } : {}),
     },
     // ID de correlación: se respeta el X-Request-Id entrante (si es seguro) o se genera uno.
@@ -166,6 +175,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await registerAuth(app, auth);
+  await registerPrivacy(app, auth);
 
   // ---------- Telemetría ----------
   // Solo el administrador (sesión con un correo en ADMIN_EMAILS) o, para colectores externos
@@ -175,13 +185,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     isAdmin(config, req.user) ||
     (Boolean(config.metricsToken) && req.headers.authorization === `Bearer ${config.metricsToken}`);
 
+  /** Cada consulta del administrador a la telemetría queda registrada (auditoría). */
+  const auditAdmin = (req: FastifyRequest) => {
+    if (req.user && isAdmin(config, req.user)) db.recordAdminAccess(req.user.id, "metrics", req.url);
+  };
+
   app.get("/api/metrics", async (req, reply) => {
     if (!metricsAllowed(req)) return reply.status(401).send({ error: "Token de métricas requerido" });
+    auditAdmin(req);
     return reply.header("Cache-Control", "no-store").send(telemetry.snapshot(db.stats()));
   });
 
   app.get("/metrics", async (req, reply) => {
     if (!metricsAllowed(req)) return reply.status(401).send({ error: "Token de métricas requerido" });
+    auditAdmin(req);
     return reply
       .type("text/plain; version=0.0.4; charset=utf-8")
       .header("Cache-Control", "no-store")
