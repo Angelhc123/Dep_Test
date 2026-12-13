@@ -19,6 +19,7 @@ import {
   type ScanTarget,
   type SourceStatus,
 } from "./domain/types.js";
+import { ecosystemPlugin } from "./ecosystems/index.js";
 import { resolveProject } from "./resolver/resolve.js";
 import { mapLimit } from "./sources/http.js";
 import type {
@@ -56,6 +57,8 @@ export interface ScanSources {
   exploits?: ExploitSource;
   /** Transitivas sin lockfile (Maven, Gradle, sbt…) desde un grafo resuelto (deps.dev). */
   graph?: DependencyGraphSource;
+  /** Descubrimiento en los ecosistemas que OSV no cubre (CocoaPods). Requiere credenciales. */
+  ossIndex?: VulnSource;
 }
 
 export interface ScanOptions {
@@ -121,20 +124,48 @@ export async function scanProject(
     const q = { name: d.name, ecosystem: d.ecosystem, version: d.resolved };
     queries.set(queryKey(q), q);
   }
-  const queryList = [...queries.values()];
+  // Una sola fuente descubre en cada ecosistema: OSV, salvo los que declaran OSS Index.
+  const viaOssIndex = (q: PackageQuery) => ecosystemPlugin(q.ecosystem).discovery === "ossindex";
+  const queryList = [...queries.values()].filter((q) => !viaOssIndex(q));
+  const ossList = [...queries.values()].filter(viaOssIndex);
 
   progress(`Consultando OSV (${queryList.length} paquetes)`, 20);
   const idsPerQuery = queryList.length ? await sources.osv.queryBatch(queryList) : [];
   const idsByKey = new Map<string, string[]>();
   queryList.forEach((q, i) => idsByKey.set(queryKey(q), idsPerQuery[i] ?? []));
 
+  sourcesStatus.ossIndex = sources.ossIndex ? "ok" : "disabled";
+  const ossIds = new Set<string>();
+  if (ossList.length && sources.ossIndex) {
+    try {
+      const ids = await sources.ossIndex.queryBatch(ossList);
+      ossList.forEach((q, i) => {
+        idsByKey.set(queryKey(q), ids[i] ?? []);
+        for (const id of ids[i] ?? []) ossIds.add(id);
+      });
+    } catch (e) {
+      sourcesStatus.ossIndex = "unavailable";
+      warnings.push(
+        `OSS Index no respondió (${(e as Error).message}): ${ossList.length} paquete(s) sin verificar`,
+      );
+    }
+  } else if (ossList.length) {
+    warnings.push(
+      `${ossList.length} paquete(s) de CocoaPods no se pudieron verificar: OSV no cubre ese ecosistema y OSS Index no está configurado (OSSINDEX_USER y OSSINDEX_TOKEN)`,
+    );
+  }
+
   const allIds = [...new Set(idsPerQuery.flat())];
-  progress(`Descargando detalle de ${allIds.length} vulnerabilidades`, 45);
+  progress(`Descargando detalle de ${allIds.length + ossIds.size} vulnerabilidades`, 45);
   const details = new Map<string, OsvVulnerability>();
   await mapLimit(allIds, 8, async (id) => {
     const v = await sources.osv.getVulnerability(id);
     if (v && !v.withdrawn) details.set(id, v);
   });
+  for (const id of ossIds) {
+    const v = await sources.ossIndex!.getVulnerability(id);
+    if (v) details.set(id, v);
+  }
 
   // Normaliza y deduplica por dependencia.
   const perDep = new Map<Dependency, ReturnType<typeof dedupe>>();

@@ -66,6 +66,15 @@ const MANIFESTS = new Set([
   "packages.lock.json",
   "packages.config",
   "directory.packages.props",
+  "package.swift",
+  "package.resolved",
+  "podfile.lock",
+  "cabal.project.freeze",
+  "cabal.freeze",
+  "stack.yaml.lock",
+  "conanfile.txt",
+  "conanfile.py",
+  "conan.lock",
 ]);
 export const LOCKFILE_RE = /(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/; // solo npm (aviso de NewScan)
 
@@ -73,7 +82,7 @@ export function isManifestPath(path: string): boolean {
   const parts = path.split("/");
   if (parts.some((p) => IGNORED.has(p))) return false;
   const name = parts.at(-1)!.toLowerCase();
-  if (MANIFESTS.has(name) || /\.(cs|fs|vb)proj$/.test(name)) return true;
+  if (MANIFESTS.has(name) || /\.(cs|fs|vb)proj$|\.cabal$/.test(name)) return true;
   return (
     name.endsWith(".txt") && (name.includes("requirements") || parts.slice(0, -1).includes("requirements"))
   );

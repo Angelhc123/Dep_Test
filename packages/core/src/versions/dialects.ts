@@ -185,7 +185,7 @@ type Check = (v: string) => boolean;
 function comparator(raw: string, o: DialectOptions): Check | null {
   const s = raw.trim();
   if (!s || s === "*" || s === "x" || s === "X") return () => true;
-  const m = /^(~>|>=|<=|==|!=|\^|~|>|<|=)?\s*(.+)$/.exec(s);
+  const m = /^(\^>=|~>|>=|<=|==|!=|\^|~|>|<|=)?\s*(.+)$/.exec(s);
   if (!m) return null;
   const op = m[1] ?? "";
   const ver = m[2]!.replace(/^[vV](?=\d)/, "");
@@ -226,6 +226,9 @@ function comparator(raw: string, o: DialectOptions): Check | null {
       return caret();
     case "~>":
       return pessimistic();
+    case "^>=":
+      // PVP de Haskell: ^>=1.2.3 es >=1.2.3 && <1.3 (los dos primeros números forman la versión mayor).
+      return between(ver, bump(parts, Math.min(1, parts.length - 1)));
     case "~":
       return o.tilde === "pessimistic"
         ? pessimistic()
@@ -261,7 +264,8 @@ export function parseDialectRange(range: string, o: DialectOptions): Check[][] |
     .trim()
     .replace(/\s+or\s+/gi, "||")
     .replace(/\s+and\s+/gi, ",")
-    .replace(/(~>|>=|<=|==|!=|\^|~|>|<|=)\s+/g, "$1");
+    .replace(/\s*&&\s*/g, ",")
+    .replace(/(\^>=|~>|>=|<=|==|!=|\^|~|>|<|=)\s+/g, "$1");
   if (!norm) return [[() => true]];
   const alternatives = norm.split(o.comma === "or" ? /\s*(?:\|\|?|,)\s*/ : /\s*\|\|?\s*/);
   const out: Check[][] = [];

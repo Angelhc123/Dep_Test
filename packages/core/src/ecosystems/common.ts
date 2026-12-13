@@ -23,6 +23,8 @@ export interface DirectorySpec {
   manifests: string[];
   /** Lockfiles por orden de preferencia. */
   locks: string[];
+  /** Manifiestos de nombre variable (p. ej. "*.cabal"), después de los de `manifests`. */
+  matchManifest?: (fileName: string) => boolean;
   readManifest?(text: string, path: string): Declared[];
   readLock(text: string, declared: Declared[], path: string): LockResult;
   /** Mensaje si hay manifiesto pero no lockfile. */
@@ -57,13 +59,15 @@ export function resolveByDirectory(
 ) {
   const { files, out, includeDev } = ctx;
   const wanted = new Set([...spec.manifests, ...spec.locks]);
-  const dirs = [...new Set(ctx.paths.filter((p) => wanted.has(baseOf(p))).map(dirOf))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const matches = (p: string) => wanted.has(baseOf(p)) || (spec.matchManifest?.(baseOf(p)) ?? false);
+  const dirs = [...new Set(ctx.paths.filter(matches).map(dirOf))].sort((a, b) => a.localeCompare(b));
   for (const dir of dirs) {
     let declared: Declared[] = [];
     let manifest: string | undefined;
-    for (const name of spec.manifests) {
+    const patterned = spec.matchManifest
+      ? ctx.paths.filter((p) => dirOf(p) === dir && spec.matchManifest!(baseOf(p))).map(baseOf)
+      : [];
+    for (const name of [...spec.manifests, ...patterned]) {
       const path = inDir(dir, name);
       const text = files.get(path);
       if (text === undefined || !spec.readManifest) continue;

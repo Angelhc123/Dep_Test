@@ -12,7 +12,7 @@ export interface Ubicacion {
 const ORDEN: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 
 export const esManifiesto = (archivo: string): boolean =>
-  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|requirements[^\\/]*\.txt|pyproject\.toml|pipfile|pipfile\.lock|poetry\.lock|uv\.lock|pdm\.lock|pubspec\.(yaml|lock)|go\.mod|cargo\.(toml|lock)|composer\.(json|lock)|gemfile(\.lock)?|gems\.(rb|locked)|mix\.(exs|lock)|description|renv\.lock|(julia)?(project|manifest)\.toml|pom\.xml|build\.gradle(\.kts)?|gradle\.lockfile|libs\.versions\.toml|build\.sbt|deps\.edn|project\.clj|packages\.lock\.json|packages\.config|directory\.packages\.props|[^\\/]+\.(cs|fs|vb)proj)$/i.test(
+  /(^|[\\/])(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|requirements[^\\/]*\.txt|pyproject\.toml|pipfile|pipfile\.lock|poetry\.lock|uv\.lock|pdm\.lock|pubspec\.(yaml|lock)|go\.mod|cargo\.(toml|lock)|composer\.(json|lock)|gemfile(\.lock)?|gems\.(rb|locked)|mix\.(exs|lock)|description|renv\.lock|(julia)?(project|manifest)\.toml|pom\.xml|build\.gradle(\.kts)?|gradle\.lockfile|libs\.versions\.toml|build\.sbt|deps\.edn|project\.clj|packages\.lock\.json|packages\.config|directory\.packages\.props|[^\\/]+\.(cs|fs|vb)proj|package\.(swift|resolved)|podfile\.lock|cabal(\.project)?\.freeze|stack\.yaml\.lock|[^\\/]+\.cabal|conanfile\.(txt|py)|conan\.lock)$/i.test(
     archivo,
   );
 

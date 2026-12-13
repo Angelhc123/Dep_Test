@@ -41,6 +41,11 @@ describe("Registro de plugins de ecosistema", () => {
       "Julia",
       "Maven",
       "NuGet",
+      "SwiftURL",
+      "CocoaPods",
+      "Hackage",
+      "ConanCenter",
+      "Bioconductor",
     ]);
     for (const p of plugins) {
       expect(ecosystemPlugin(p.id)).toBe(p);
@@ -138,6 +143,7 @@ describe("Trazabilidad (provenance) y estado de las fuentes", () => {
       nvd: "disabled",
       registry: "disabled",
       depsDev: "disabled",
+      ossIndex: "disabled",
       // Fuentes de priorización (Fase 2): sin configurar, desactivadas.
       vulnrichment: "disabled",
       kev: "disabled",

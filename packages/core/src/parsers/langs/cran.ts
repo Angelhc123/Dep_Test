@@ -64,6 +64,22 @@ interface RenvPackage {
   Requirements?: string[];
 }
 
+const isBioc = (p: RenvPackage) => p.Source === "Bioconductor" || /bioc/i.test(p.Repository ?? "");
+
+/** Paquetes de Bioconductor de renv.lock (ecosistema Bioconductor de OSV). Directos: los que nadie pide. */
+export function readRenvLockBioc(text: string): LockResult {
+  const doc = JSON.parse(text) as { Packages?: Record<string, RenvPackage> };
+  const nodes = new Map<string, GraphNode>();
+  for (const [key, p] of Object.entries(doc.Packages ?? {})) {
+    if (!p.Version || !isBioc(p)) continue;
+    const deps: Record<string, string> = {};
+    for (const r of p.Requirements ?? []) if (!BASE_R.has(r)) deps[r] = "";
+    nodes.set(p.Package ?? key, { name: p.Package ?? key, version: p.Version, deps });
+  }
+  const { packages } = walkGraph(rootsFromGraph(nodes), nodes, (n) => (nodes.has(n) ? n : undefined));
+  return { packages, warnings: [] };
+}
+
 export function readRenvLock(text: string, declared: Declared[]): LockResult {
   const doc = JSON.parse(text) as { Packages?: Record<string, RenvPackage> };
   const nodes = new Map<string, GraphNode>();
@@ -71,9 +87,9 @@ export function readRenvLock(text: string, declared: Declared[]): LockResult {
   for (const [key, p] of Object.entries(doc.Packages ?? {})) {
     const name = p.Package ?? key;
     if (!p.Version) continue;
-    const fromCran = p.Source === "Repository" && !/bioc/i.test(p.Repository ?? "");
+    const fromCran = p.Source === "Repository" && !isBioc(p);
     if (!fromCran) {
-      other++;
+      if (!isBioc(p)) other++; // Bioconductor tiene su propio plugin
       continue;
     }
     const deps: Record<string, string> = {};
@@ -86,8 +102,6 @@ export function readRenvLock(text: string, declared: Declared[]): LockResult {
   const { packages } = walkGraph(roots, nodes, (n) => (nodes.has(n) ? n : undefined));
   const warnings = missingWarning(declared, (n) => nodes.has(n));
   if (other)
-    warnings.push(
-      `${other} paquete(s) de Bioconductor, GitHub u origen local no se consultan en el ecosistema CRAN`,
-    );
+    warnings.push(`${other} paquete(s) de GitHub u origen local no están en un registro y no se analizan`);
   return { packages, warnings };
 }

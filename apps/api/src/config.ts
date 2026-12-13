@@ -13,6 +13,8 @@ export interface Config {
   nvdApiKey?: string;
   /** Fuentes opcionales desactivadas (SOURCES_OFF=kev,epss,vulnrichment,exploits,depsdev). */
   sourcesOff: string[];
+  /** Credenciales de Sonatype OSS Index (solo CocoaPods); sin ellas no se consulta. */
+  ossIndex?: { user: string; token: string };
   /** Token de servidor para repos públicos (opcional). Los usuarios conectados usan el suyo. */
   githubToken?: string;
   /** Carpeta con el build de la web; si no existe, solo se sirve la API. */
@@ -48,6 +50,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),
+    ...(env.OSSINDEX_USER && env.OSSINDEX_TOKEN
+      ? { ossIndex: { user: env.OSSINDEX_USER, token: env.OSSINDEX_TOKEN } }
+      : {}),
     githubToken: env.GITHUB_TOKEN || undefined,
     webDist: env.WEB_DIST ?? fileURLToPath(new URL("../../web/dist", import.meta.url)),
     scanRateLimit: Number(env.SCAN_RATE_LIMIT ?? 20),

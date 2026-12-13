@@ -128,7 +128,7 @@ export function parseYaml(text: string): YamlValue {
     }
     const map: YamlMap = {};
     const at = first.indent;
-    while (pos < lines.length && lines[pos]!.indent === at) {
+    while (pos < lines.length && lines[pos]!.indent === at && !/^-( |$)/.test(lines[pos]!.text)) {
       const { text, n } = lines[pos]!;
       const c = colonAt(text);
       if (c === -1) throw new Error(`YAML inválido (línea ${n}): se esperaba "clave: valor"`);
@@ -140,7 +140,13 @@ export function parseYaml(text: string): YamlValue {
         while (pos < lines.length && lines[pos]!.indent > at) parts.push(lines[pos++]!.text);
         map[k] = parts.join(rest.startsWith("|") ? "\n" : " ");
       } else if (rest) map[k] = scalar(rest);
-      else map[k] = pos < lines.length && lines[pos]!.indent > at ? block(lines[pos]!.indent) : null;
+      else {
+        // El valor está más indentado o es una lista "compacta" a la misma altura que la clave
+        // ("packages:\n- a"), forma habitual en Podfile.lock y stack.yaml.lock.
+        const next = lines[pos];
+        const nested = next && (next.indent > at || (next.indent === at && /^-( |$)/.test(next.text)));
+        map[k] = nested ? block(next.indent) : null;
+      }
     }
     return map;
   }

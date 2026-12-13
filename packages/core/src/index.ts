@@ -28,6 +28,7 @@ export {
 } from "./analysis/priority.js";
 export { KevClient, KEV_URL } from "./sources/exploitation/kev-client.js";
 export { DepsDevClient, DEPSDEV_URL } from "./sources/depsdev/depsdev-client.js";
+export { OssIndexClient, OSSINDEX_URL, purlOf } from "./sources/ossindex/ossindex-client.js";
 export { EpssClient, EPSS_URL } from "./sources/exploitation/epss-client.js";
 export { VulnrichmentClient, vulnrichmentPath } from "./sources/exploitation/vulnrichment-client.js";
 export {

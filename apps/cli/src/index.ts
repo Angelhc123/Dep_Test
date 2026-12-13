@@ -7,6 +7,7 @@ import {
   ExploitsClient,
   fetchGithubProject,
   DepsDevClient,
+  OssIndexClient,
   KevClient,
   MemoryCache,
   NvdClient,
@@ -25,7 +26,7 @@ import {
   VulnrichmentClient,
 } from "@depscan/core";
 
-const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R y Julia)
+const HELP = `depscan ${SCANNER_VERSION} — escáner de dependencias vulnerables (npm, PyPI, Maven, NuGet, Flutter/Dart, Go, Rust, PHP, Ruby, Elixir, R, Julia, Swift, CocoaPods, Haskell y C/C++)
 
 Uso:
   depscan [carpeta]                 Escanea una carpeta local (por defecto la actual)
@@ -111,6 +112,16 @@ async function main(): Promise<number> {
           }),
       ...(values.exploits ? { exploits: new ExploitsClient({ cache }) } : {}),
       ...(values["no-depsdev"] ? {} : { graph: new DepsDevClient({ cache }) }),
+      // CocoaPods: OSS Index con las variables de entorno OSSINDEX_USER y OSSINDEX_TOKEN.
+      ...(process.env.OSSINDEX_USER && process.env.OSSINDEX_TOKEN
+        ? {
+            ossIndex: new OssIndexClient({
+              user: process.env.OSSINDEX_USER,
+              token: process.env.OSSINDEX_TOKEN,
+              cache,
+            }),
+          }
+        : {}),
     },
     {
       target,

@@ -249,6 +249,8 @@ const MANIFIESTO_DE_LOCK: [string, string][] = [
   ["renv.lock", "DESCRIPTION"],
   ["Manifest.toml", "Project.toml"],
   ["gradle.lockfile", "build.gradle.kts"],
+  ["Package.resolved", "Package.swift"],
+  ["conan.lock", "conanfile.txt"],
 ];
 
 /**

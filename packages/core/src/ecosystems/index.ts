@@ -10,6 +10,7 @@ import {
   rubygemsPlugin,
 } from "./langs.js";
 import { mavenPlugin, nugetPlugin } from "./jvm.js";
+import { biocPlugin, cocoapodsPlugin, conanPlugin, hackagePlugin, swiftPlugin } from "./more.js";
 import { npmPlugin } from "./npm.js";
 import { pypiPlugin } from "./pypi.js";
 import type { EcosystemPlugin } from "./types.js";
@@ -33,6 +34,11 @@ const PLUGINS: Record<Ecosystem, EcosystemPlugin> = {
   Julia: juliaPlugin,
   Maven: mavenPlugin,
   NuGet: nugetPlugin,
+  SwiftURL: swiftPlugin,
+  CocoaPods: cocoapodsPlugin,
+  Hackage: hackagePlugin,
+  ConanCenter: conanPlugin,
+  Bioconductor: biocPlugin,
 };
 
 export function ecosystemPlugin(ecosystem: Ecosystem): EcosystemPlugin {

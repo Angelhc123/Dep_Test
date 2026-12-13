@@ -340,6 +340,7 @@ export class Telemetry {
     const epss = sources.epss;
     const exploits = sources.exploits;
     const graph = sources.graph;
+    const oss = sources.ossIndex;
     return {
       osv: wrappedOsv,
       ...(nvd ? { nvd } : {}),
@@ -351,6 +352,14 @@ export class Telemetry {
       ...(graph
         ? {
             graph: { dependencies: (e, n, v) => this.measure("deps.dev", () => graph.dependencies(e, n, v)) },
+          }
+        : {}),
+      ...(oss
+        ? {
+            ossIndex: {
+              queryBatch: (q) => this.measure("oss-index", () => oss.queryBatch(q)),
+              getVulnerability: (id) => oss.getVulnerability(id),
+            },
           }
         : {}),
     };

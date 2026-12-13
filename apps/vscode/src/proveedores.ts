@@ -22,6 +22,11 @@ const SELECTOR: vscode.DocumentSelector = [
     pattern:
       "**/{pom.xml,build.gradle,build.gradle.kts,gradle.lockfile,libs.versions.toml,build.sbt,deps.edn,project.clj,packages.lock.json,packages.config,Directory.Packages.props,*.csproj,*.fsproj,*.vbproj}",
   },
+  {
+    scheme: "file",
+    pattern:
+      "**/{Package.swift,Package.resolved,Podfile.lock,*.cabal,cabal.project.freeze,stack.yaml.lock,conanfile.txt,conanfile.py,conan.lock}",
+  },
 ];
 
 const ICONO_SEV: Record<string, string> = {

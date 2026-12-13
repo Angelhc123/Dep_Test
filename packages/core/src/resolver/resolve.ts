@@ -155,6 +155,8 @@ export async function resolveProject(files: ProjectFiles, opts: ResolveOptions =
 
   if (pending.length && opts.estimate && opts.registry) await estimate(pending, opts.registry, out.warnings);
   if (ctx.expand.length && opts.graph) await expandWithGraph(ctx.expand, opts.graph, out);
+  // Un mismo archivo puede alimentar varios ecosistemas (renv.lock: CRAN y Bioconductor).
+  out.manifests = [...new Set(out.manifests)];
 
   if (!out.manifests.length) {
     out.warnings.push(

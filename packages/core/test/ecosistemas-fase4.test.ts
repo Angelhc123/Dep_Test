@@ -377,8 +377,10 @@ version = "1.1.7"
 describe("Fase 4: un proyecto por ecosistema", () => {
   it.each(Object.entries(PROJECTS))("%s", async (_name, p) => {
     const r = await resolveProject(files(p.files), {});
-    expect(shape(r.dependencies)).toEqual(p.expected);
-    expect(r.dependencies.every((d) => d.ecosystem === p.eco && d.resolution === "lockfile")).toBe(true);
+    // Un mismo archivo puede alimentar dos ecosistemas (renv.lock: CRAN y Bioconductor).
+    const deps = r.dependencies.filter((d) => d.ecosystem === p.eco);
+    expect(shape(deps)).toEqual(p.expected);
+    expect(deps.every((d) => d.resolution === "lockfile")).toBe(true);
     for (const path of Object.keys(p.files)) expect(isManifestPath(path), path).toBe(true);
   });
 
@@ -386,7 +388,7 @@ describe("Fase 4: un proyecto por ecosistema", () => {
     const go = await resolveProject(files(PROJECTS["Go (go.mod)"]!.files), {});
     expect(go.warnings.join()).toContain("carpeta local");
     const r = await resolveProject(files(PROJECTS["R (renv.lock)"]!.files), {});
-    expect(r.warnings.join()).toContain("Bioconductor");
+    expect(r.warnings.join()).not.toContain("Bioconductor"); // ahora tiene su propio plugin (Fase 6)
   });
 
   it("sin lockfile: los rangos quedan pendientes de estimar y las versiones exactas se usan tal cual", async () => {

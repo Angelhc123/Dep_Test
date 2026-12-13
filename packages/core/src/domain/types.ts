@@ -11,7 +11,12 @@ export type Ecosystem =
   | "CRAN"
   | "Julia"
   | "Maven"
-  | "NuGet";
+  | "NuGet"
+  | "SwiftURL"
+  | "CocoaPods"
+  | "Hackage"
+  | "ConanCenter"
+  | "Bioconductor";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 

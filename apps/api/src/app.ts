@@ -10,6 +10,7 @@ import {
   fetchGithubProject,
   isManifestPath,
   DepsDevClient,
+  OssIndexClient,
   KevClient,
   NvdClient,
   OsvClient,
@@ -143,6 +144,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(off("exploits") ? {} : { exploits: new ExploitsClient({ cache }) }),
       // Transitivas de Maven/Gradle sin lockfile (Fase 5).
       ...(off("depsdev") ? {} : { graph: new DepsDevClient({ cache }) }),
+      // CocoaPods (Fase 6): solo con credenciales de OSS Index.
+      ...(config.ossIndex && !off("ossindex")
+        ? { ossIndex: new OssIndexClient({ ...config.ossIndex, cache }) }
+        : {}),
     },
   );
   const vulnSource: VulnSource = deps.sources?.osv ?? osv;
