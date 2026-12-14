@@ -1,0 +1,38 @@
+name: DepScan
+
+# DepScan se escanea a sí mismo con su propia GitHub Action (action.yml en la raíz):
+# sube el SARIF a Code Scanning y guarda el SBOM CycloneDX como artefacto.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  depscan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Escanear con DepScan
+        uses: ./
+        with:
+          # Las fixtures y los proyectos de ejemplo son vulnerables a propósito.
+          exclude: tests,benchmark,apps/vscode/test,docs/RUP
+          no-dev: "true"
+          fail-on: critical
+          sbom: cyclonedx
+
+      - name: Guardar SBOM y SARIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: depscan
+          path: |
+            depscan.sarif
+            depscan.cdx.json
+          if-no-files-found: ignore

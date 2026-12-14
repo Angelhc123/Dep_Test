@@ -24,6 +24,9 @@ inputs:
   no-dev:
     description: Ignorar las dependencias de desarrollo.
     default: "false"
+  exclude:
+    description: Carpetas a omitir, separadas por comas (por ejemplo, tests,examples).
+    default: ""
 
 outputs:
   sarif-file:
@@ -55,9 +58,11 @@ runs:
         SCAN_PATH: ${{ inputs.path }}
         FAIL_ON: ${{ inputs.fail-on }}
         NO_DEV: ${{ inputs.no-dev }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
         args=("$SCAN_PATH" --format sarif --output depscan.sarif --fail-on "$FAIL_ON")
         if [ "$NO_DEV" = "true" ]; then args+=(--no-dev); fi
+        if [ -n "$EXCLUDE" ]; then args+=(--exclude "$EXCLUDE"); fi
         echo "sarif=depscan.sarif" >> "$GITHUB_OUTPUT"
         # Primero el resultado legible en el log; el código de salida lo decide --fail-on.
         node "$DEPSCAN_CLI" "${args[@]}"
@@ -70,9 +75,12 @@ runs:
         DEPSCAN_CLI: ${{ github.action_path }}/apps/cli/dist/index.js
         SCAN_PATH: ${{ inputs.path }}
         SBOM_FORMAT: ${{ inputs.sbom }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
         case "$SBOM_FORMAT" in cyclonedx) ext=cdx.json ;; spdx) ext=spdx.json ;; *) echo "sbom debe ser cyclonedx o spdx"; exit 1 ;; esac
-        node "$DEPSCAN_CLI" "$SCAN_PATH" --format "$SBOM_FORMAT" --output "depscan.$ext" --fail-on none
+        args=("$SCAN_PATH" --format "$SBOM_FORMAT" --output "depscan.$ext" --fail-on none)
+        if [ -n "$EXCLUDE" ]; then args+=(--exclude "$EXCLUDE"); fi
+        node "$DEPSCAN_CLI" "${args[@]}"
         echo "file=depscan.$ext" >> "$GITHUB_OUTPUT"
 
     - name: Subir a GitHub Code Scanning

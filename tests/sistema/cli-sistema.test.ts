@@ -48,6 +48,29 @@ describe("Sistema: CLI", () => {
     });
   });
 
+  it("--exclude omite carpetas", () => {
+    const all = cli(
+      "--no-color",
+      "--no-health",
+      "--no-remediation",
+      "--no-priority",
+      "--no-depsdev",
+      "tests/fixtures",
+    );
+    const some = cli(
+      "--no-color",
+      "--no-health",
+      "--no-remediation",
+      "--no-priority",
+      "--no-depsdev",
+      "--exclude",
+      "proyecto-demo, ./proyecto-python/",
+      "tests/fixtures",
+    );
+    const count = (out: string) => Number(/Manifiestos encontrados: (\d+)/.exec(out)?.[1]);
+    expect(count(some.stderr)).toBeLessThan(count(all.stderr));
+  });
+
   it("una carpeta sin manifiestos no falla el pipeline", () => {
     const r = cli("--no-color", "tests/sistema");
     expect(r.status).toBe(0);

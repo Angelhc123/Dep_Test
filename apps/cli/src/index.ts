@@ -60,6 +60,7 @@ Opciones:
       --no-priority                 No consulta CISA KEV, EPSS ni Vulnrichment (sin red adicional)
       --no-depsdev                  No usa deps.dev (transitivas de Maven/Gradle sin lockfile, licencias, Scorecard)
       --no-health                   No revisa deprecados, versiones retiradas, fin de soporte, licencias ni Scorecard
+      --exclude <rutas>             Carpetas a omitir, separadas por comas (p. ej. tests,examples)
       --no-dev                      Ignora devDependencies
       --no-remediation              No calcula versiones seguras ni mitigaciones (más rápido)
       --no-color                    Salida sin colores
@@ -83,6 +84,7 @@ async function main(): Promise<number> {
       "no-priority": { type: "boolean", default: false },
       "no-depsdev": { type: "boolean", default: false },
       "no-health": { type: "boolean", default: false },
+      exclude: { type: "string" },
       "no-dev": { type: "boolean", default: false },
       "no-remediation": { type: "boolean", default: false },
       "no-color": { type: "boolean", default: false },
@@ -114,6 +116,14 @@ async function main(): Promise<number> {
     files = await readProjectDirectory(dir);
     target = { name: basename(dir), source: "directory" };
   }
+  // --exclude tests,benchmark: omite esas carpetas (relativas a la raíz escaneada).
+  const excluded = (values.exclude ?? "")
+    .split(",")
+    .map((p) => p.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (excluded.length)
+    for (const path of [...files.keys()])
+      if (excluded.some((p) => path === p || path.startsWith(`${p}/`))) files.delete(path);
   log(`Manifiestos encontrados: ${[...files.keys()].filter(isManifestPath).length}`);
 
   const cache = new MemoryCache();
