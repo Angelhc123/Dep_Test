@@ -90,13 +90,13 @@ jobs:
             snyk-code.sarif
             snyk-deps.sarif
       - name: Publicar análisis de código
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: ${{ !cancelled() && hashFiles('snyk-code.sarif') != '' }}
         with:
           sarif_file: snyk-code.sarif
           category: snyk-code
       - name: Publicar análisis de dependencias
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: ${{ !cancelled() && hashFiles('snyk-deps.sarif') != '' }}
         with:
           sarif_file: snyk-deps.sarif
@@ -115,7 +115,7 @@ jobs:
       - name: Semgrep scan
         run: semgrep scan --config=auto --sarif --output=semgrep.sarif || true
       - name: Subir resultados a GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: semgrep.sarif
@@ -142,7 +142,7 @@ jobs:
           output-file: hadolint.sarif
           no-fail: true
       - name: Subir resultados a GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: hadolint.sarif

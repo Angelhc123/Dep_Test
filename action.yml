@@ -85,7 +85,7 @@ runs:
 
     - name: Subir a GitHub Code Scanning
       if: always() && inputs.upload-sarif == 'true' && steps.scan.outputs.sarif != ''
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: depscan.sarif
         category: depscan
