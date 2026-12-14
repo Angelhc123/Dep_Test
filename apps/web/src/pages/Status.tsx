@@ -440,7 +440,11 @@ function Remediacion({ a }: { a: Analytics }) {
           { label: "Hallazgos con versión segura", value: `${r.withSafeVersionPct} %` },
           { label: "Hallazgos sin corrección", value: `${r.noFixPct} %` },
           { label: "Requieren actualización mayor", value: `${r.majorPct} %` },
-          { label: "Quick Fix aplicados (VS Code)", value: r.quickFixes, hint: "Solo con consentimiento" },
+          {
+            label: "Quick Fix aplicados (VS Code)",
+            value: r.quickFixes,
+            hint: `Anónimo; respeta la telemetría de VS Code · ${a.extension?.scans ?? 0} escaneos y ${a.extension?.fixAll ?? 0} "corregir todas" desde el editor`,
+          },
           { label: "Proyectos de rojo a verde", value: r.beforeAfter.redToGreen },
         ]}
       />

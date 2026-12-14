@@ -151,6 +151,8 @@ export interface Analytics {
     quickFixes: number;
   };
   health: { alertsByKind: Record<string, number>; eol: { product: string; n: number }[] };
+  /** Conteos anónimos de la extensión de VS Code (solo con su telemetría activada). */
+  extension?: { scans: number; quickFixes: number; fixAll: number };
   sources: {
     names: string[];
     list: {

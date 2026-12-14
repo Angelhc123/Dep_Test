@@ -55,6 +55,13 @@ export const FEATURE_EVENTS = [
 ] as const;
 export type FeatureEvent = (typeof FEATURE_EVENTS)[number];
 
+/**
+ * Eventos de la extensión de VS Code (lista cerrada). Llegan agregados y sin identificar a nadie:
+ * la extensión solo los envía con la telemetría de VS Code activada (vscode.env.isTelemetryEnabled).
+ */
+export const EXTENSION_EVENTS = ["scan", "quick_fix", "fix_all"] as const;
+export type ExtensionEvent = (typeof EXTENSION_EVENTS)[number];
+
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
@@ -293,6 +300,19 @@ export class Analytics {
       .run(id, this.now(), client, source);
   }
 
+  /** Conteos de la extensión de VS Code: se suman por día, sin actor. */
+  recordExtension(counts: Partial<Record<ExtensionEvent, number>>): void {
+    const ins = this.db.prepare(
+      `INSERT INTO extension_events (day, event, count) VALUES (?, ?, ?)
+       ON CONFLICT(day, event) DO UPDATE SET count = count + excluded.count`,
+    );
+    const day = dayOf(this.now());
+    for (const e of EXTENSION_EVENTS) {
+      const n = counts[e];
+      if (n && n > 0) ins.run(day, e, Math.floor(n));
+    }
+  }
+
   /** Evento de uso. Solo se llama si el usuario dio su consentimiento (lo comprueba la ruta). */
   recordFeature(userId: string, event: FeatureEvent, client: string): void {
     this.db
@@ -378,6 +398,7 @@ export class Analytics {
       this.db.prepare("DELETE FROM finding_stats WHERE day < ?").run(dayOf(now - r.scanEventsDays * DAY));
       this.db.prepare("DELETE FROM alert_stats WHERE day < ?").run(dayOf(now - r.scanEventsDays * DAY));
       this.db.prepare("DELETE FROM feature_events WHERE at < ?").run(now - r.featureEventsDays * DAY);
+      this.db.prepare("DELETE FROM extension_events WHERE day < ?").run(dayOf(now - r.scanEventsDays * DAY));
       this.db.prepare("DELETE FROM db_stats_daily WHERE day < ?").run(dayOf(now - r.dayDays * DAY));
       this.snapshotDbSize(dayOf(now));
       this.db.exec("COMMIT");
@@ -550,6 +571,13 @@ export class Analytics {
     const sevByVuln = (pred: (f: Row) => boolean) => uv.filter(pred).length;
     const freqVuln = top("vuln_id")[0]?.key ?? null;
     const freqPkg = top("package")[0]?.key ?? null;
+
+    // --- Extensión de VS Code (conteos anónimos) ---
+    const extension: Record<ExtensionEvent, number> = { scan: 0, quick_fix: 0, fix_all: 0 };
+    for (const r of this.db
+      .prepare("SELECT event, SUM(count) AS n FROM extension_events WHERE day >= ? GROUP BY event")
+      .all(fromDay) as Row[])
+      if (String(r.event) in extension) extension[String(r.event) as ExtensionEvent] = num(r.n);
 
     // --- Salud ---
     const alerts = this.db
@@ -744,9 +772,10 @@ export class Analytics {
         withSafeVersionPct: sumObj(fix) ? round((100 * (fix.upgrade ?? 0)) / sumObj(fix)) : 0,
         noFixPct: sumObj(fix) ? round((100 * (fix["no-fix"] ?? 0)) / sumObj(fix)) : 0,
         majorPct: major + minor ? round((100 * major) / (major + minor)) : 0,
-        quickFixes: features["quick_fix"] ?? 0,
+        quickFixes: (features["quick_fix"] ?? 0) + extension.quick_fix,
       },
       health: { alertsByKind, eol },
+      extension: { scans: extension.scan, quickFixes: extension.quick_fix, fixAll: extension.fix_all },
       sources: {
         names: sourceNames,
         list: sources,

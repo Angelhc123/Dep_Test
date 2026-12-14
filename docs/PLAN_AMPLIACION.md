@@ -628,13 +628,13 @@ También se actualizan `docs/ARQUITECTURA.md`, `docs/DICCIONARIO_DATOS.md`, `REA
 
 Estos datos se citan de memoria y **deben confirmarse en la documentación oficial** antes de la fase que los usa:
 
-- [ ] Lista exacta de ecosistemas de OSV y sus nombres (`Pub`, `SwiftURL`, `ConanCenter`, `GitHub Actions`, `Julia`, `Bioconductor`…) y su cobertura real.
-- [ ] Condiciones actuales de OSS Index (registro, límites, cobertura de CocoaPods).
-- [ ] Endpoints y límites de deps.dev v3 (dependencias resueltas, licencias, Scorecard).
+- [x] Lista exacta de ecosistemas de OSV y sus nombres (`Pub`, `SwiftURL`, `ConanCenter`, `GitHub Actions`, `Julia`, `Bioconductor`…) y su cobertura real. *Comprobado en vivo (2026-12-13): `CocoaPods` no existe en OSV y `GitHub Actions` solo responde consultando por paquete, sin versión (ADR-017, ADR-019).*
+- [x] Condiciones actuales de OSS Index (registro, límites, cobertura de CocoaPods). *Comprobado en vivo: sin credenciales responde 401; se usan `OSSINDEX_USER` y `OSSINDEX_TOKEN` (ADR-017).*
+- [x] Endpoints y límites de deps.dev v3 (dependencias resueltas, licencias, Scorecard). *Usados en vivo en las fases 5 y 7 (ADR-016, ADR-018).*
 - [ ] Formato actual del feed KEV y de la API de EPSS (tamaño del lote).
 - [ ] Forma de consumir CISA Vulnrichment (contenedor ADP en los registros CVE).
 - [ ] Ubicación y formato de los metadatos de Exploit-DB y Metasploit, y su licencia de uso.
-- [ ] Versión vigente de la API de endoflife.date y lista de productos (Flutter, Kotlin, Spring Boot…).
+- [x] Versión vigente de la API de endoflife.date y lista de productos (Flutter, Kotlin, Spring Boot…). *API v1 comprobada en vivo: 999 identificadores purl, 152 de Docker; no hay datos de Flutter ni Dart (ADR-018).*
 - [ ] Formatos de `bun.lock`, `uv.lock` y Yarn Berry en sus versiones actuales.
 - [ ] Términos de uso de cada API para uso académico y en un servicio desplegado (Railway).
 - [ ] Requisitos vigentes de la Ley 29733 y del D.S. 016-2024-JUS: deber de información, consentimiento, transferencia internacional, inscripción del banco de datos ante la ANPD y notificación de incidentes.

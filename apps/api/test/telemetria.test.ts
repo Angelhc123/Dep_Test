@@ -379,6 +379,21 @@ describe("Telemetría por la API", () => {
     });
     expect(bad.statusCode).toBe(400);
   });
+
+  it("la extensión de VS Code envía solo conteos anónimos, de una lista cerrada", async () => {
+    const send = (events: Record<string, number>) =>
+      app.inject({ method: "POST", url: "/api/telemetry/extension", payload: { events } });
+    expect((await send({ scan: 3, quick_fix: 2 })).statusCode).toBe(204);
+    expect((await send({ quick_fix: 1, fix_all: 1 })).statusCode).toBe(204);
+    // Lo que no está en la lista se descarta (nunca llegan rutas ni nombres de paquetes) y los
+    // valores absurdos se rechazan.
+    await send({ "node_modules/lodash": 1 });
+    expect((await send({ scan: 5000 })).statusCode).toBe(400);
+
+    const a = (await app.inject({ url: "/api/metrics?range=24h", headers: { cookie } })).json().analytics;
+    expect(a.extension).toEqual({ scans: 3, quickFixes: 3, fixAll: 1 });
+    expect(a.remediation.quickFixes).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe("Telemetría de salud (Fase 1)", () => {

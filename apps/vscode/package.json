@@ -2,7 +2,7 @@
   "name": "depscan-vscode",
   "displayName": "DepScan: dependencias vulnerables",
   "description": "Detecta librerías vulnerables (npm y PyPI) mientras programas, propone la versión segura verificada y trae el agente @depscan para el chat.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "depscan-upt",
   "private": true,
   "license": "MIT",
@@ -31,7 +31,38 @@
   "main": "./dist/extension.js",
   "activationEvents": [
     "workspaceContains:**/package.json",
-    "workspaceContains:**/requirements*.txt"
+    "workspaceContains:**/requirements*.txt",
+    "workspaceContains:**/pyproject.toml",
+    "workspaceContains:**/Pipfile",
+    "workspaceContains:**/pubspec.yaml",
+    "workspaceContains:**/go.mod",
+    "workspaceContains:**/Cargo.toml",
+    "workspaceContains:**/composer.json",
+    "workspaceContains:**/Gemfile",
+    "workspaceContains:**/mix.exs",
+    "workspaceContains:**/DESCRIPTION",
+    "workspaceContains:**/renv.lock",
+    "workspaceContains:**/Project.toml",
+    "workspaceContains:**/pom.xml",
+    "workspaceContains:**/build.gradle",
+    "workspaceContains:**/build.gradle.kts",
+    "workspaceContains:**/build.sbt",
+    "workspaceContains:**/deps.edn",
+    "workspaceContains:**/project.clj",
+    "workspaceContains:**/*.csproj",
+    "workspaceContains:**/*.fsproj",
+    "workspaceContains:**/packages.config",
+    "workspaceContains:**/Package.swift",
+    "workspaceContains:**/Podfile.lock",
+    "workspaceContains:**/*.cabal",
+    "workspaceContains:**/stack.yaml.lock",
+    "workspaceContains:**/conanfile.txt",
+    "workspaceContains:**/conanfile.py",
+    "workspaceContains:.github/workflows/*.yml",
+    "workspaceContains:.github/workflows/*.yaml",
+    "workspaceContains:**/bom.json",
+    "workspaceContains:**/*.cdx.json",
+    "workspaceContains:**/*.spdx.json"
   ],
   "contributes": {
     "commands": [
@@ -101,7 +132,7 @@
         "depscan.scanOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Volver a escanear al guardar package.json, package-lock.json o requirements.txt."
+          "description": "Volver a escanear al guardar un manifiesto o lockfile (package.json, pubspec.yaml, go.mod, pom.xml, Cargo.lock…)."
         },
         "depscan.includeDev": {
           "type": "boolean",
@@ -111,7 +142,7 @@
         "depscan.estimate": {
           "type": "boolean",
           "default": true,
-          "description": "Sin lockfile, estimar la versión instalada consultando el registro npm/PyPI."
+          "description": "Sin lockfile, estimar la versión instalada consultando el registro del ecosistema."
         },
         "depscan.minimumSeverity": {
           "type": "string",
@@ -123,6 +154,23 @@
           ],
           "default": "low",
           "description": "Severidad mínima que se subraya en el editor."
+        },
+        "depscan.telemetry": {
+          "type": "boolean",
+          "default": true,
+          "tags": [
+            "telemetry",
+            "usesOnlineServices"
+          ],
+          "markdownDescription": "Enviar estadísticas anónimas de uso (cuántos escaneos y correcciones). Nunca se envían rutas, nombres de paquetes ni datos del equipo. Solo funciona si la telemetría de VS Code (`telemetry.telemetryLevel`) está activada."
+        },
+        "depscan.serverUrl": {
+          "type": "string",
+          "default": "https://deptest-production-7f98.up.railway.app",
+          "tags": [
+            "usesOnlineServices"
+          ],
+          "description": "Servidor de DepScan que recibe las estadísticas anónimas (vacío = no enviar)."
         }
       }
     },

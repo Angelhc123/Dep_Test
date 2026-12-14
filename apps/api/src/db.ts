@@ -242,6 +242,15 @@ const MIGRATIONS: string[][] = [
        PRIMARY KEY (day, tbl)
      )`,
   ],
+  [
+    // Telemetría opcional de la extensión de VS Code: solo conteos diarios, sin usuario, IP ni proyecto.
+    `CREATE TABLE extension_events (
+       day TEXT NOT NULL,
+       event TEXT NOT NULL,
+       count INTEGER NOT NULL,
+       PRIMARY KEY (day, event)
+     )`,
+  ],
 ];
 
 /** Plazos de conservación (docs/PLAN_AMPLIACION.md §13.2). */

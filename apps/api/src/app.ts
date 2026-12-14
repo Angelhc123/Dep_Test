@@ -34,7 +34,16 @@ import { randomToken, TokenCipher } from "./auth/crypto.js";
 import { ensureSession, githubTokenOf, ownerKey, registerAuth, type AuthContext } from "./auth/routes.js";
 import { isAdmin, type Config } from "./config.js";
 import { Database, type StoredScan } from "./db.js";
-import { Analytics, FEATURE_EVENTS, RANGES, STAGES, type FeatureEvent, type RangeKey } from "./analytics.js";
+import {
+  Analytics,
+  EXTENSION_EVENTS,
+  FEATURE_EVENTS,
+  RANGES,
+  STAGES,
+  type ExtensionEvent,
+  type FeatureEvent,
+  type RangeKey,
+} from "./analytics.js";
 import { anonymizeIp, PRIVACY_POLICY_VERSION, registerPrivacy } from "./privacy.js";
 import { renderPdf } from "./report/pdf.js";
 import { Telemetry, toPrometheus } from "./telemetry.js";
@@ -284,6 +293,38 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
     async (req, reply) => {
       track(req, req.body.event);
+      return reply.status(204).send();
+    },
+  );
+
+  /**
+   * Telemetría opcional de la extensión de VS Code: solo conteos (escaneos y correcciones), sin
+   * usuario, IP, rutas ni nombres de paquetes. La extensión no llama aquí si la telemetría de
+   * VS Code está desactivada.
+   */
+  app.post<{ Body: { events: Partial<Record<ExtensionEvent, number>> } }>(
+    "/api/telemetry/extension",
+    {
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+      schema: {
+        body: {
+          type: "object",
+          required: ["events"],
+          additionalProperties: false,
+          properties: {
+            events: {
+              type: "object",
+              additionalProperties: false,
+              properties: Object.fromEntries(
+                EXTENSION_EVENTS.map((e) => [e, { type: "integer", minimum: 0, maximum: 1000 }]),
+              ),
+            },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      analytics.recordExtension(req.body.events);
       return reply.status(204).send();
     },
   );

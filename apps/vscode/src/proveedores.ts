@@ -98,6 +98,7 @@ export function registrarProveedores(ctl: Controlador): vscode.Disposable[] {
                 vscode.CodeActionKind.QuickFix,
               );
               a.edit = edit;
+              a.command = { command: "depscan.contarQuickFix", title: "" };
               a.diagnostics = [diag];
               a.isPreferred = true;
               out.push(a);
