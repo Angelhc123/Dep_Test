@@ -174,7 +174,7 @@ Telemetría agregada por hora (se conserva 90 días y se compacta en días).
 | scans | INTEGER | No |  |  | Escaneos completados. |
 | cache_hits | INTEGER | No |  |  | Aciertos de caché. |
 | cache_misses | INTEGER | No |  |  | Fallos de caché. |
-| rss_mb | REAL | Sí |  |  | Memoria residente máxima del proceso (MB). |
+| rss_mb | REAL | Sí |  |  | Memoria residente media del proceso (MB). |
 | cpu_pct | REAL | Sí |  |  | Uso medio de CPU del proceso (%). |
 | by_route_json | TEXT | No | '{}' |  | Peticiones por ruta (método y patrón, nunca la URL concreta) en JSON. |
 | by_status_json | TEXT | No | '{}' |  | Peticiones por clase de código HTTP (2xx, 4xx, 5xx, 429) en JSON. |
@@ -195,7 +195,7 @@ Telemetría agregada por día (se conserva 2 años).
 | scans | INTEGER | No |  |  | Escaneos completados. |
 | cache_hits | INTEGER | No |  |  | Aciertos de caché. |
 | cache_misses | INTEGER | No |  |  | Fallos de caché. |
-| rss_mb | REAL | Sí |  |  | Memoria residente máxima del proceso (MB). |
+| rss_mb | REAL | Sí |  |  | Memoria residente media del proceso (MB). |
 | cpu_pct | REAL | Sí |  |  | Uso medio de CPU del proceso (%). |
 | by_route_json | TEXT | No | '{}' |  | Peticiones por ruta (método y patrón, nunca la URL concreta) en JSON. |
 | by_status_json | TEXT | No | '{}' |  | Peticiones por clase de código HTTP (2xx, 4xx, 5xx, 429) en JSON. |
