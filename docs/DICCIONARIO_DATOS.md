@@ -4,15 +4,15 @@
 > las descripciones se mantienen en el script y la estructura se lee del esquema real de SQLite.
 
 - **Motor:** SQLite (módulo nativo `node:sqlite`), archivo `$DATA_DIR/depscan.db`
-- **Versión del esquema (PRAGMA user_version):** 4
-- **Tablas:** 16
+- **Versión del esquema (PRAGMA user_version):** 5
+- **Tablas:** 17
 
 ## Resumen
 
 | Tabla | Descripción | Columnas |
 |---|---|---|
 | [scans](#scans) | Historial de escaneos. Guarda el resumen para el listado y el reporte completo en JSON. | 10 |
-| [cache](#cache) | Caché persistente de respuestas de OSV, NVD y los registros npm/PyPI. | 3 |
+| [cache](#cache) | Caché persistente de las respuestas de las fuentes externas (OSV, NVD, registros, deps.dev, KEV, EPSS, endoflife.date…). | 3 |
 | [users](#users) | Cuentas de usuario creadas al iniciar sesión con Google o GitHub. | 5 |
 | [identities](#identities) | Proveedores de identidad vinculados a cada usuario (una cuenta puede tener Google y GitHub). | 8 |
 | [sessions](#sessions) | Sesiones de navegador (anónimas o de usuario), referenciadas por la cookie de sesión. | 5 |
@@ -27,6 +27,7 @@
 | [alert_stats](#alert_stats) | Alertas de salud agregadas por día y tipo (deprecados, sin soporte, malware…). | 4 |
 | [feature_events](#feature_events) | Uso de funciones con seudónimo; solo con consentimiento de estadísticas (90 días). | 4 |
 | [db_stats_daily](#db_stats_daily) | Foto diaria del número de filas de cada tabla (crecimiento de la base de datos). | 4 |
+| [extension_events](#extension_events) | Conteos diarios anónimos de la extensión de VS Code (escaneos y correcciones); sin usuario, IP ni proyecto (1 año). | 3 |
 
 ## scans
 
@@ -55,7 +56,7 @@ Historial de escaneos. Guarda el resumen para el listado y el reporte completo e
 
 ## cache
 
-Caché persistente de respuestas de OSV, NVD y los registros npm/PyPI.
+Caché persistente de las respuestas de las fuentes externas (OSV, NVD, registros, deps.dev, KEV, EPSS, endoflife.date…).
 
 | Columna | Tipo | Nulo | Por defecto | Clave | Descripción |
 |---|---|---|---|---|---|
@@ -308,6 +309,16 @@ Foto diaria del número de filas de cada tabla (crecimiento de la base de datos)
 | tbl | TEXT | No |  | PK | Nombre de la tabla. |
 | rows | INTEGER | No |  |  | Número de filas. |
 | bytes | INTEGER | Sí |  |  | Tamaño aproximado en bytes (si SQLite lo informa). |
+
+## extension_events
+
+Conteos diarios anónimos de la extensión de VS Code (escaneos y correcciones); sin usuario, IP ni proyecto (1 año).
+
+| Columna | Tipo | Nulo | Por defecto | Clave | Descripción |
+|---|---|---|---|---|---|
+| day | TEXT | No |  | PK | Día (AAAA-MM-DD, UTC). |
+| event | TEXT | No |  | PK | Evento de una lista cerrada: scan, quick_fix o fix_all. |
+| count | INTEGER | No |  |  | Veces que ocurrió ese día (suma de todas las instalaciones; no identifica a nadie). |
 
 ## Relaciones
 

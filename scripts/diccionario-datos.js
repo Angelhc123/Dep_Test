@@ -11,7 +11,7 @@ const SALIDA = process.argv[2] ?? "docs/DICCIONARIO_DATOS.md";
 
 const TABLAS = {
   scans: "Historial de escaneos. Guarda el resumen para el listado y el reporte completo en JSON.",
-  cache: "Caché persistente de respuestas de OSV, NVD y los registros npm/PyPI.",
+  cache: "Caché persistente de las respuestas de las fuentes externas (OSV, NVD, registros, deps.dev, KEV, EPSS, endoflife.date…).",
   users: "Cuentas de usuario creadas al iniciar sesión con Google o GitHub.",
   identities: "Proveedores de identidad vinculados a cada usuario (una cuenta puede tener Google y GitHub).",
   sessions: "Sesiones de navegador (anónimas o de usuario), referenciadas por la cookie de sesión.",
@@ -29,6 +29,8 @@ const TABLAS = {
   alert_stats: "Alertas de salud agregadas por día y tipo (deprecados, sin soporte, malware…).",
   feature_events: "Uso de funciones con seudónimo; solo con consentimiento de estadísticas (90 días).",
   db_stats_daily: "Foto diaria del número de filas de cada tabla (crecimiento de la base de datos).",
+  extension_events:
+    "Conteos diarios anónimos de la extensión de VS Code (escaneos y correcciones); sin usuario, IP ni proyecto (1 año).",
 };
 
 const METRICAS_AGREGADAS = (unidad) => ({
@@ -186,6 +188,11 @@ const COLUMNAS = {
     actor: "Seudónimo HMAC del usuario (no permite recuperar su identidad).",
     event: "Función usada, de una lista cerrada (p. ej. compare, export_pdf).",
     client: "Cliente: web, api, cli o vscode.",
+  },
+  extension_events: {
+    day: "Día (AAAA-MM-DD, UTC).",
+    event: "Evento de una lista cerrada: scan, quick_fix o fix_all.",
+    count: "Veces que ocurrió ese día (suma de todas las instalaciones; no identifica a nadie).",
   },
 };
 
