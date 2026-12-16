@@ -282,7 +282,7 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
     <div class="card">
       <h3 class="green">Dentro del alcance</h3>
       <ul class="list small">
-        <li>Ecosistemas npm y PyPI, con dependencias transitivas.</li>
+        <li><b>18 ecosistemas</b>: npm, PyPI, Maven, NuGet, Go, Cargo, Composer, RubyGems, Pub, Hex, CRAN, Julia, Hackage, ConanCenter, Bioconductor, Swift, CocoaPods y GitHub Actions, con dependencias transitivas.</li>
         <li>Subir archivos o carpeta, o escanear un repo de GitHub por commit.</li>
         <li>Repos privados con la cuenta de GitHub conectada.</li>
         <li>Remediación: versión recomendada, comandos, <code>overrides</code>, mitigaciones y parches.</li>
@@ -294,8 +294,6 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
       <h3 class="amber">Limitaciones declaradas</h3>
       <ul class="list small">
         <li>No descubre fallas nuevas: solo las ya publicadas en OSV/NVD.</li>
-        <li>No sabe si el código usa la función afectada (alcanzabilidad).</li>
-        <li>Sin lockfile la precisión baja; se avisa o se estima, y se marca como estimación.</li>
         <li>No aplica las correcciones automáticamente.</li>
         <li>Requiere internet (se mitiga con caché de 24 h).</li>
       </ul>
@@ -331,10 +329,6 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
       <text x="90" y="275" class="lb">hereda</text>
 
       <!-- actores derecha -->
-      <g transform="translate(1050,90)">
-        <circle cx="0" cy="-34" r="12" class="actor"/><path class="actor" d="M0,-22 V8 M-20,-10 H20 M0,8 L-16,34 M0,8 L16,34"/>
-        <text y="56" text-anchor="middle" class="t" style="font-size:15px">Docente</text>
-      </g>
       <g transform="translate(1050,370)">
         <circle cx="0" cy="-34" r="12" class="actor"/><path class="actor" d="M0,-22 V8 M-20,-10 H20 M0,8 L-16,34 M0,8 L16,34"/>
         <text y="56" text-anchor="middle" class="t" style="font-size:15px">Revisión</text>
@@ -348,7 +342,6 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
       <path class="ln" d="M104,150 L282,372"/>
       <path class="ln" d="M104,376 L278,224"/>
       <path class="ln" d="M104,394 L276,456"/>
-      <path class="ln" d="M1026,70 L880,60"/>
       <path class="ln" d="M1026,350 L880,386"/>
 
       <!-- columna A -->
@@ -378,7 +371,7 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
       <text x="770" y="108" class="lb">«extend»</text>
     </svg>
   </div>
-  <p class="small muted" style="margin-top:6px">10 casos de uso, 20 requerimientos funcionales. Servicios de apoyo: bases de avisos (OSV/NVD), registros npm/PyPI, GitHub y Google.</p>
+  <p class="small muted" style="margin-top:6px">10 casos de uso, 20 requerimientos funcionales. Servicios de apoyo: bases de avisos (OSV/NVD/KEV/EPSS), registros de los 18 ecosistemas, GitHub y Google.</p>
 </section>
 
 <!-- 8 · Caso de uso destacado -->
@@ -724,7 +717,7 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
   <div class="body">
     <table class="small">
       <tr><th>Característica</th><th>npm audit</th><th>pip-audit</th><th>OSV-Scanner</th><th>Snyk</th><th class="us">DepScan</th></tr>
-      <tr><td>npm y PyPI en un solo análisis</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td><td class="y">Sí</td><td class="y">Sí</td></tr>
+      <tr><td>Ecosistemas cubiertos</td><td class="p">1 (npm)</td><td class="p">1 (PyPI)</td><td class="y">~20, multiplataforma</td><td class="y">~15, comercial</td><td class="y">18, gratis</td></tr>
       <tr><td>Interfaz web</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td><td class="y">Sí</td></tr>
       <tr><td>En español</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td></tr>
       <tr><td>Deduplica CVE / GHSA / PYSEC</td><td class="p">Parcial</td><td class="p">Parcial</td><td class="y">Sí</td><td class="y">Sí</td><td class="y">Sí</td></tr>
@@ -732,9 +725,97 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
       <tr><td>Lista todas las versiones seguras</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="p">Parcial</td><td class="y">Sí</td></tr>
       <tr><td>Mitigaciones si no se puede actualizar</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="p">Parcial</td><td class="y">Sí</td></tr>
       <tr><td>Reporte PDF</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="p">De pago</td><td class="y">Sí</td></tr>
+      <tr><td>SBOM (CycloneDX / SPDX) y SARIF</td><td class="n">No</td><td class="n">No</td><td class="p">Solo SARIF</td><td class="y">Sí</td><td class="y">Sí</td></tr>
+      <tr><td>Priorización por explotación real (KEV/EPSS)</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td><td class="y">Sí</td></tr>
+      <tr><td>GitHub Action propia, reutilizable</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td><td class="y">Sí</td><td class="y">Sí</td></tr>
       <tr><td>Costo para el estudiante</td><td class="y">Gratis</td><td class="y">Gratis</td><td class="y">Gratis</td><td class="p">Plan limitado</td><td class="y">Gratis</td></tr>
     </table>
-    <p class="small muted" style="margin-top:10px">Según la documentación pública de cada herramienta al momento del estudio.</p>
+    <p class="small muted" style="margin-top:10px">Según la documentación pública de cada herramienta al momento del estudio; no es un benchmark ejecutado contra todas.</p>
+  </div>
+</section>
+
+<!-- 18a · Comparación por ecosistema nuevo -->
+<section class="slide">
+  <div class="kicker">Comparación · los nuevos ecosistemas</div>
+  <h2 style="margin-bottom:10px">Frente a la herramienta nativa de cada lenguaje</h2>
+  <div class="body">
+    <table class="small">
+      <tr><th>Ecosistema</th><th>Herramienta nativa / popular</th><th>Qué hace distinto DepScan</th></tr>
+      <tr><td>Go</td><td><code>govulncheck</code> (oficial)</td><td>Suma KEV/EPSS, SBOM, interfaz web y el mismo flujo que los demás 17 ecosistemas</td></tr>
+      <tr><td>Rust</td><td><code>cargo-audit</code></td><td>Igual que arriba, más remediación verificada contra todos los avisos del paquete</td></tr>
+      <tr><td>Java / Kotlin</td><td>OWASP Dependency-Check</td><td>Mucho más rápido (consulta OSV en lote vs. escanear JARs localmente) y en español</td></tr>
+      <tr><td>.NET</td><td><code>dotnet list package --vulnerable</code></td><td>Deduplica avisos, prioriza y da versión segura verificada, no solo "hay un aviso"</td></tr>
+      <tr><td>PHP</td><td><code>composer audit</code></td><td>Mismo reporte HTML/PDF y CLI para CI que el resto del proyecto</td></tr>
+      <tr><td>Ruby</td><td><code>bundler-audit</code></td><td>Un solo panel para todo el proyecto si usa varios lenguajes a la vez</td></tr>
+      <tr><td>iOS (Swift/CocoaPods)</td><td>Ninguna herramienta gratuita de este tipo es común</td><td>DepScan es de las pocas opciones gratuitas para este ecosistema</td></tr>
+    </table>
+    <p class="small muted" style="margin-top:10px">Comparación conceptual, según la documentación pública de cada herramienta: no se ejecutó un benchmark empírico para estos ecosistemas nuevos (si se requiere, hay que fijar repos reales de cada lenguaje, igual que se hizo para npm y PyPI).</p>
+  </div>
+</section>
+
+<!-- 18b · Ampliamos la cobertura -->
+<section class="slide">
+  <div class="kicker">Después de la primera entrega</div>
+  <h2>De 2 a 18 ecosistemas, con fuentes que no se contradicen</h2>
+  <div class="body">
+    <p class="small muted" style="margin-bottom:14px">Ampliamos la cobertura a todo lo que tiene datos públicos de vulnerabilidades, siguiendo reglas fijas: una sola fuente <b>descubre</b> en cada ecosistema, las demás solo <b>enriquecen</b> (nunca crean ni borran un hallazgo), y todo se deduplica por alias.</p>
+    <div class="grid4">
+      <div class="card"><h3>Web / backend</h3><p class="small">npm, PyPI, Go, crates.io (Rust), Packagist (PHP), RubyGems, Maven (Java/Kotlin), NuGet (.NET)</p></div>
+      <div class="card"><h3>Móvil</h3><p class="small">Pub (Flutter/Dart), SwiftURL y CocoaPods (iOS), Maven (Android)</p></div>
+      <div class="card"><h3>Ciencia de datos</h3><p class="small">CRAN, Bioconductor (R), Julia</p></div>
+      <div class="card"><h3>Otros</h3><p class="small">Hex (Elixir), Hackage (Haskell), ConanCenter (C/C++), GitHub Actions (CI)</p></div>
+    </div>
+    <p class="small muted" style="margin-top:14px">Cada ecosistema nuevo solo agregó un parser y, si hacía falta, un adaptador de fuente — el motor y la remediación verificada no cambiaron. Así lo permite la arquitectura hexagonal (diapositiva 9).</p>
+  </div>
+</section>
+
+<!-- 18c · Priorización por explotación real -->
+<section class="slide">
+  <div class="kicker">Después de la primera entrega</div>
+  <h2>No toda falla crítica importa igual: priorización real</h2>
+  <div class="body grid2">
+    <div>
+      <ul class="list">
+        <li><b>CISA KEV:</b> el catálogo oficial de EE. UU. de fallas <i>ya explotadas en el mundo real</i>.</li>
+        <li><b>EPSS:</b> probabilidad estimada de que una falla se explote en los próximos 30 días.</li>
+        <li><b>Vulnrichment y exploits públicos</b> (ExploitDB, Metasploit): si ya existe un exploit publicado.</li>
+        <li>Con eso armamos un <b>semáforo más fino, de P0 a P6</b>, en vez de solo rojo/ámbar/verde por severidad.</li>
+      </ul>
+    </div>
+    <div class="card" style="border-left:4px solid var(--red)">
+      <h3>Por qué importa</h3>
+      <p>Dos fallas "críticas" no son iguales: una sin exploit conocido puede esperar; una en el catálogo KEV, con EPSS alto, se prioriza primero. Es la diferencia entre una lista de 133 hallazgos y saber <b>cuáles 5 corregir hoy</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 18d · Salud, SBOM y CI reutilizable -->
+<section class="slide">
+  <div class="kicker">Después de la primera entrega</div>
+  <h2>Salud de las dependencias y salidas para integrarse a cualquier pipeline</h2>
+  <div class="body grid3">
+    <div class="card"><h3>Alertas de salud</h3><p>Paquetes <b>maliciosos</b>, <b>deprecados</b>, sin soporte (endoflife.date), licencias y <b>OpenSSF Scorecard</b> — en una sección aparte, sin mezclarse con las vulnerabilidades.</p></div>
+    <div class="card"><h3>Salidas estándar</h3><p><b>SARIF</b> (GitHub Code Scanning), <b>CycloneDX 1.6</b> y <b>SPDX 2.3</b> (SBOM), y <b>VEX</b>; también se puede <b>importar</b> un SBOM existente.</p></div>
+    <div class="card" style="border-left:4px solid var(--accent)"><h3>GitHub Action propia</h3><p>DepScan ahora es una <i>Action</i> reutilizable: <code class="mono" style="font-size:.8em">uses: Angelhc123/Dep_Test@main</code>. La usamos para que <b>DepScan se escanee a sí mismo</b> en cada push.</p></div>
+  </div>
+</section>
+
+<!-- 18e · Telemetría persistente y privacidad -->
+<section class="slide">
+  <div class="kicker">Después de la primera entrega</div>
+  <h2>Telemetría a fondo, sin perder de vista la Ley N.° 29733</h2>
+  <div class="body grid2">
+    <div>
+      <ul class="list">
+        <li>La telemetría ahora es <b>persistente</b> en SQLite (antes solo vivía en memoria y se perdía al reiniciar).</li>
+        <li>Página <b>Estado</b> con <b>9 pestañas</b>, <b>33 gráficos</b> y <b>66 indicadores</b>, por rango de 1 hora a 1 año.</li>
+        <li>Solo la ve el administrador (correo en <code>ADMIN_EMAILS</code>) — nunca es pública.</li>
+      </ul>
+    </div>
+    <div class="card" style="border-left:4px solid var(--green)">
+      <h3 class="green">Privacidad por diseño</h3>
+      <p>Derechos <b>ARCO</b> (acceso, rectificación, cancelación, oposición), <b>consentimiento</b> explícito para analítica de uso, <b>IP anonimizada</b> y registro de auditoría — conforme a la <b>Ley N.° 29733</b> de Protección de Datos Personales del Perú.</p>
+    </div>
   </div>
 </section>
 
@@ -743,12 +824,12 @@ table.vm td:first-child, table.vm th:first-child { text-align: left; }
   <div class="kicker">Trabajo futuro</div>
   <h2>Hacia dónde puede crecer</h2>
   <div class="body grid3">
-    <div class="card"><h3>Más ecosistemas</h3><p>Maven, Go, Cargo, Composer y NuGet: la arquitectura solo pide nuevos parsers y comparadores.</p></div>
     <div class="card"><h3>Alcanzabilidad</h3><p>Analizar si el código realmente llama a la función vulnerable para reducir alertas no explotables.</p></div>
-    <div class="card"><h3>Correcciones automáticas</h3><p>Abrir un pull request con la actualización recomendada, previa revisión humana.</p></div>
-    <div class="card"><h3>Benchmark ampliado</h3><p>Sumar OSV-Scanner y <code>pip-audit</code> para PyPI, y repos reales no vulnerables a propósito.</p></div>
-    <div class="card"><h3>Alertas</h3><p>Volver a escanear periódicamente y avisar cuando se publique una falla nueva.</p></div>
-    <div class="card"><h3>SBOM</h3><p>Exportar el inventario en CycloneDX o SPDX.</p></div>
+    <div class="card"><h3>Correcciones automáticas</h3><p>Abrir un <i>pull request</i> con la actualización recomendada, previa revisión humana.</p></div>
+    <div class="card"><h3>Benchmark ampliado</h3><p>Repetirlo también para los nuevos ecosistemas (Maven, Go, NuGet…) y con repos reales no vulnerables a propósito.</p></div>
+    <div class="card"><h3>Alertas</h3><p>Volver a escanear periódicamente y avisar cuando se publique una falla nueva en un proyecto ya escaneado.</p></div>
+    <div class="card"><h3>Más registros de paquetes</h3><p>Firmas de procedencia (Sigstore) y detección de typosquatting por similitud de nombre.</p></div>
+    <div class="card"><h3>Panel de administración</h3><p>Gestión de consentimientos y solicitudes ARCO desde la propia interfaz, sin tocar la base de datos a mano.</p></div>
   </div>
 </section>
 

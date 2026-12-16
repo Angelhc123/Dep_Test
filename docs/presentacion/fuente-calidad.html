@@ -200,14 +200,14 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
     <table class="small">
       <tr><th style="width:27%">Entregable</th><th style="width:25%">Herramienta</th><th style="width:20%">Resultado</th><th>Evidencia</th></tr>
       <tr><td><b>Análisis estático</b></td><td>SonarCloud · Semgrep · Snyk · Hadolint</td><td class="y">Quality Gate ✓ · A/A/A</td><td><code>calidad.yml</code> · SonarCloud · Code scanning</td></tr>
-      <tr><td><b>Unitarias + mutación</b></td><td>Vitest + v8 · Stryker</td><td class="y">166/166 · 61 % mut.</td><td>Panel → <code>/unitarias</code> <code>/cobertura</code> <code>/mutacion</code></td></tr>
-      <tr><td><b>Integración y sistema</b></td><td>Vitest + Fastify inject · servidor real</td><td class="y">26/26 · 23/23</td><td>Panel → <code>/unitarias</code> <code>/sistema</code></td></tr>
+      <tr><td><b>Unitarias + mutación</b></td><td>Vitest + v8 · Stryker</td><td class="y">344/344 · 61 % mut.*</td><td>Panel → <code>/unitarias</code> <code>/cobertura</code> <code>/mutacion</code></td></tr>
+      <tr><td><b>Integración y sistema</b></td><td>Vitest + Fastify inject · servidor real</td><td class="y">52/52 · 25/25</td><td>Panel → <code>/unitarias</code> <code>/sistema</code></td></tr>
       <tr><td><b>Interfaz de usuario</b></td><td>Playwright (escritorio + móvil)</td><td class="y">16/16 + videos</td><td>Panel → <code>/ui</code></td></tr>
       <tr><td><b>Aceptación de usuario</b></td><td>Gherkin en español + playwright-bdd</td><td class="y">12/12 escenarios</td><td>Panel → <code>/aceptacion</code></td></tr>
       <tr><td><b>No funcionales</b></td><td>Sesiones · historial · caché · logs · telemetría</td><td class="y">implementado + probado</td><td><code>docs/NO_FUNCIONALES.md</code> · página <b>Estado</b></td></tr>
       <tr><td><b>Reto</b></td><td>Plugin VS Code + skills + agente</td><td class="y">8/8 e2e · .vsix</td><td>Panel → <code>/extension</code> · <code>apps/vscode</code></td></tr>
     </table>
-    <p class="small muted" style="margin-top:14px">Todo corre solo en GitHub Actions en cada push a <code>main</code>; nada se ejecuta a mano para la presentación.</p>
+    <p class="small muted" style="margin-top:14px">Todo corre solo en GitHub Actions en cada push a <code>main</code>; nada se ejecuta a mano para la presentación. *Mutación: última corrida completa antes de ampliar a 18 ecosistemas; se repite en CI.</p>
   </div>
 </section>
 
@@ -323,13 +323,13 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
 <!-- 7 · Pruebas: resumen -->
 <section class="slide">
   <div class="kicker">Pruebas automatizadas</div>
-  <h2 style="margin-bottom:12px">251 pruebas en 6 niveles, 0 fallidas</h2>
+  <h2 style="margin-bottom:12px">457 pruebas en 6 niveles, 0 fallidas</h2>
   <div class="body" style="display:grid; grid-template-columns: 1.15fr 1fr; gap:26px; align-items:start">
     <div>{{SVG:graf-pruebas}}</div>
     <div style="display:grid; gap:12px">
       <div class="grid2" style="gap:10px">
-        <div class="card"><div class="big acc" style="font-size:34px">93,6 %</div><p class="small muted">cobertura de líneas</p></div>
-        <div class="card"><div class="big" style="font-size:34px">78,0 %</div><p class="small muted">cobertura de ramas</p></div>
+        <div class="card"><div class="big acc" style="font-size:34px">94,3 %</div><p class="small muted">cobertura de líneas</p></div>
+        <div class="card"><div class="big" style="font-size:34px">77,9 %</div><p class="small muted">cobertura de ramas</p></div>
         <div class="card"><div class="big amber" style="font-size:34px">61 %</div><p class="small muted">puntaje de mutación</p></div>
         <div class="card"><div class="big green" style="font-size:34px">0</div><p class="small muted">fallidas en el último CI</p></div>
       </div>
@@ -345,22 +345,23 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
   <div class="body">
     <table class="small trace">
       <tr><th style="width:15%">Tipo</th><th style="width:37%">Carpeta / archivos</th><th style="width:8%">N.º</th><th style="width:22%">Comando</th><th>Configuración</th></tr>
-      <tr><td><b>Unitarias</b></td><td><code>packages/core/test/</code> 14 archivos: semver (34), pep440 (19), http (16), github-source (13), analysis (12)…<br><code>apps/vscode/test/unit/manifiestos.test.ts</code> (17)</td><td>166</td><td><code>npm run test:unit</code></td><td><code>vitest.config.ts</code> · proyecto <i>unitarias</i></td></tr>
-      <tr><td><b>Integración</b></td><td><code>apps/api/test/</code> api.test.ts (7) · integracion-fuentes.test.ts (5) · no-funcionales.test.ts (14)</td><td>26</td><td><code>npm run test:integration</code></td><td>proyecto <i>integracion</i></td></tr>
-      <tr><td><b>Mutación</b></td><td>muta <code>packages/core/src/</code> versions · parsers · resolver · analysis</td><td>2585 mut.</td><td><code>npm run test:mutation</code></td><td><code>stryker.config.mjs</code></td></tr>
-      <tr><td><b>Sistema</b></td><td><code>tests/sistema/</code> api-sistema.test.ts · cli-sistema.test.ts · servidor.ts</td><td>23</td><td><code>npm run test:system</code></td><td><code>vitest.sistema.config.ts</code></td></tr>
+      <tr><td><b>Unitarias</b></td><td><code>packages/core/test/</code> (ecosistemas, salud, priorización, salidas SBOM/SARIF, versiones, parsers, análisis…)<br><code>apps/vscode/test/unit/</code> (manifiestos + telemetría)</td><td>344</td><td><code>npm run test:unit</code></td><td><code>vitest.config.ts</code> · proyecto <i>unitarias</i></td></tr>
+      <tr><td><b>Integración</b></td><td><code>apps/api/test/</code> api.test.ts · integracion-fuentes.test.ts · no-funcionales.test.ts</td><td>52</td><td><code>npm run test:integration</code></td><td>proyecto <i>integracion</i></td></tr>
+      <tr><td><b>Mutación</b></td><td>muta <code>packages/core/src/</code> versions · parsers · resolver · analysis</td><td>2585 mut.*</td><td><code>npm run test:mutation</code></td><td><code>stryker.config.mjs</code></td></tr>
+      <tr><td><b>Sistema</b></td><td><code>tests/sistema/</code> api-sistema.test.ts · cli-sistema.test.ts · servidor.ts</td><td>25</td><td><code>npm run test:system</code></td><td><code>vitest.sistema.config.ts</code></td></tr>
       <tr><td><b>UI</b></td><td><code>tests/ui/escaneo.spec.ts</code> (8 pruebas × escritorio y móvil)</td><td>16</td><td><code>npm run test:ui</code></td><td><code>playwright.config.ts</code></td></tr>
       <tr><td><b>Aceptación</b></td><td><code>tests/aceptacion/features/*.feature</code> (5) · <code>steps/pasos.ts</code></td><td>12</td><td><code>npm run test:acceptance</code></td><td><code>playwright.bdd.config.ts</code></td></tr>
       <tr><td><b>VS Code e2e</b></td><td><code>apps/vscode/test/e2e/extension.test.ts</code> · proyecto de prueba</td><td>8</td><td><code>npm run test:e2e -w depscan-vscode</code></td><td><code>.vscode-test.mjs</code></td></tr>
       <tr><td><b>Apoyo</b></td><td><code>tests/support/</code> servidor-pruebas.mjs (DepScan real, OSV simulado) · datos-prueba.mjs<br><code>tests/fixtures/</code> proyecto-demo · proyecto-python · proyecto-seguro</td><td>—</td><td colspan="2" class="muted">Hacen las pruebas reproducibles: no dependen de internet ni de avisos nuevos.</td></tr>
     </table>
+    <p class="small muted" style="margin-top:10px">*Mutación: última corrida completa antes de ampliar a 18 ecosistemas (Fases 1–9); se repite en el próximo <code>test:mutation</code> de CI.</p>
   </div>
 </section>
 
 <!-- 9 · Unitarias y mutación -->
 <section class="slide">
   <div class="kicker">Unitarias + mutación</div>
-  <h2 style="margin-bottom:12px">Cobertura 93 %, mutación 61 %: la cobertura sola engaña</h2>
+  <h2 style="margin-bottom:12px">Cobertura 94 %, mutación 61 %: la cobertura sola engaña</h2>
   <div class="body grid2" style="align-items:start">
     <div style="display:grid; gap:14px">
       <div class="card"><h3>Qué prueban las unitarias</h3><p>Comparadores semver y PEP 440, parsers de <code>package-lock</code> v1–v3 y <code>requirements.txt</code>, CVSS, deduplicación, versión segura y la lógica de la extensión. Sin red: dobles de prueba de OSV.</p></div>
@@ -385,13 +386,13 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
   <div class="kicker">Integración y sistema</div>
   <h2 style="margin-bottom:12px">De las piezas juntas al sistema completo</h2>
   <div class="body grid2" style="align-items:start">
-    <div class="card"><h3>Integración · 26 pruebas</h3>
+    <div class="card"><h3>Integración · 52 pruebas</h3>
       <ul class="list small">
         <li>API Fastify + SQLite + sesiones + OAuth de GitHub ensamblados (<code>app.inject</code>).</li>
         <li><b>Clientes HTTP reales</b> de OSV y registros contra un OSV local: todo en <b>un</b> lote, la caché evita repetir consultas, reintento ante <code>503</code>.</li>
         <li>Telemetría, logs, sesiones e historial (<code>no-funcionales.test.ts</code>).</li>
       </ul></div>
-    <div class="card"><h3>Sistema · 23 pruebas</h3>
+    <div class="card"><h3>Sistema · 25 pruebas</h3>
       <ul class="list small">
         <li>DepScan <b>compilado</b> corriendo como proceso; solo se le habla por HTTP.</li>
         <li>Flujo completo: escanear → solución → historial → HTML/PDF → borrar.</li>
@@ -452,7 +453,7 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
       <tr><td><b>Historial</b></td><td>Cada escaneo con su dueño (<code>anon:</code> o <code>user:</code>); paginado; comparar y borrar solo el dueño; pasa a la cuenta al iniciar sesión</td><td><code>db.ts</code> · <code>History.tsx</code></td><td><b>sobrevive a reinicio</b> · paginación · otra persona no lo ve (BDD)</td></tr>
       <tr><td><b>Caché</b></td><td>SQLite con TTL: 24 h OSV/NVD, 1 h registros; persiste en el volumen; medida (aciertos/fallos)</td><td><code>db.cache()</code> · <code>http.ts cached()</code></td><td>2.º escaneo sin pedir detalle a OSV · sobrevive a reabrir la BD</td></tr>
       <tr><td><b>Logs</b></td><td>JSON estructurado (pino); <code>X-Request-Id</code> de correlación; evento <code>event="scan"</code>; cookies y tokens <b>redactados</b></td><td><code>app.ts</code> (logger, onSend)</td><td>mismo ID en respuesta y log · <b>nunca escribe cookies</b></td></tr>
-      <tr><td><b>Telemetría</b></td><td><code>/api/metrics</code> (JSON) y <code>/metrics</code> (Prometheus); serie por minuto; página <b>Estado</b> con gráficos; <code>METRICS_TOKEN</code> opcional</td><td><code>telemetry.ts</code> · <code>Status.tsx</code></td><td>conteos · formato Prometheus · serie de 60 min · UI y BDD</td></tr>
+      <tr><td><b>Telemetría</b></td><td><code>/api/metrics</code> (JSON, persistente en SQLite por rango) y <code>/metrics</code> (Prometheus); página <b>Estado</b>, solo para el administrador (<code>ADMIN_EMAILS</code>)</td><td><code>telemetry.ts</code> · <code>analytics.ts</code> · <code>Status.tsx</code></td><td>conteos · formato Prometheus · acceso restringido · UI y BDD</td></tr>
     </table>
     <p class="small muted" style="margin-top:10px">Detalle: <code>docs/NO_FUNCIONALES.md</code> · pruebas en <code>apps/api/test/no-funcionales.test.ts</code> y <code>tests/sistema/</code></p>
   </div>
@@ -461,15 +462,15 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
 <!-- 14 · Telemetría: página Estado -->
 <section class="slide">
   <div class="kicker">Telemetría · página Estado</div>
-  <h2 style="margin-bottom:12px">Estadísticas en vivo dentro de la aplicación</h2>
+  <h2 style="margin-bottom:12px">Estadísticas en vivo, ahora persistentes y solo para el administrador</h2>
   <div class="body" style="display:grid; grid-template-columns: 1.7fr 1fr; gap:24px; align-items:start">
-    <img class="shot" src="{{IMG:estado}}" alt="Página Estado con gráficos de telemetría">
+    <img class="shot" src="{{IMG:estado}}" alt="Página Estado con gráficos de telemetría (captura previa a la ampliación a 9 pestañas)">
     <ul class="list small">
-      <li>Menú <b>Estado</b> → <code>/#/estado</code>; se actualiza cada 5 s.</li>
-      <li>Peticiones, latencia <b>p95</b>, errores 5xx y escaneos.</li>
-      <li><b>Gráficos por minuto</b> de la última hora: peticiones + latencia, y escaneos.</li>
-      <li>Sesiones vigentes, historial, caché y rutas más usadas.</li>
-      <li>Los datos salen de <code>GET /api/metrics</code>; el gráfico usa Recharts.</li>
+      <li>Menú <b>Estado</b> → <code>/#/estado</code>, ahora con <b>9 pestañas</b>, <b>33 gráficos</b> y <b>66 indicadores</b>.</li>
+      <li>Persistente en SQLite por rango: <b>1 hora a 1 año</b> (antes solo vivía en memoria).</li>
+      <li>Solo la ve el <b>administrador</b> (correo en <code>ADMIN_EMAILS</code>); nunca es pública.</li>
+      <li>Sesiones, historial, caché, rutas, vulnerabilidades, remediación, fuentes externas, usuarios…</li>
+      <li>Los datos salen de <code>GET /api/metrics?range=</code>; el gráfico usa Recharts.</li>
     </ul>
   </div>
 </section>

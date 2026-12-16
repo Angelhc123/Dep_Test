@@ -1,35 +1,35 @@
 {
-  "generado": "2026-11-20T22:28:54.866Z",
-  "commit": "3abcf15b2c3e0afbfac7af171433af1733fe3353",
+  "generado": "2026-12-16T21:43:18.534Z",
+  "commit": "e6666af1546a6d34f3b0446fa6d49fbf5f6198f8",
   "suites": [
     {
       "id": "unitarias",
       "nombre": "Unitarias",
       "junit": "reports/junit/vitest.xml",
       "filtro": "unitarias",
-      "total": 166,
+      "total": 344,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 1.451497624
+      "segundos": 3.367281948
     },
     {
       "id": "integracion",
       "nombre": "Integración",
       "junit": "reports/junit/vitest.xml",
       "filtro": "integracion",
-      "total": 26,
+      "total": 52,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 1.8806686149999998
+      "segundos": 2.7806045939999997
     },
     {
       "id": "sistema",
       "nombre": "Sistema",
       "junit": "reports/junit/sistema.xml",
-      "total": 23,
+      "total": 25,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 1.685033078
+      "segundos": 8.211812815
     },
     {
       "id": "ui",
@@ -38,7 +38,7 @@
       "total": 16,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 8.619
+      "segundos": 8.693000000000001
     },
     {
       "id": "aceptacion",
@@ -47,7 +47,7 @@
       "total": 12,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 6.928000000000001
+      "segundos": 5.590000000000001
     },
     {
       "id": "vscode",
@@ -56,20 +56,20 @@
       "total": 8,
       "fallidas": 0,
       "omitidas": 0,
-      "segundos": 1.562
+      "segundos": 2.726
     }
   ],
   "mutacion": {
-    "mutantes": 2585,
-    "eliminados": 1578,
-    "sobrevivientes": 777,
+    "mutantes": 2582,
+    "eliminados": 1577,
+    "sobrevivientes": 775,
     "sinCobertura": 230,
-    "puntaje": 61.04448742746615
+    "puntaje": 61.07668474051123
   },
   "cobertura": {
-    "lines": 93.57,
-    "statements": 90.59,
-    "functions": 94.33,
-    "branches": 77.96
+    "lines": 94.33,
+    "statements": 90.79,
+    "functions": 91.11,
+    "branches": 77.92
   }
 }
