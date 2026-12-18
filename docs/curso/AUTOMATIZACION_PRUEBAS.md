@@ -82,7 +82,7 @@ Proyectos de ejemplo en `tests/fixtures/`:
 | Snyk Open Source | Dependencias vulnerables | Igual que Snyk Code, más el artefacto `snyk-reportes` |
 | Hadolint | `Dockerfile` (infraestructura como código) | Code scanning, categoría `hadolint-iac` |
 
-Configuración: `sonar-project.properties` y `.github/workflows/calidad.yml`. Hay más detalle en `docs/CALIDAD.md`.
+Configuración: `sonar-project.properties` y `.github/workflows/calidad.yml`. Hay más detalle en `docs/curso/CALIDAD.md`.
 
 > ⚠️ **SonarCloud está fallando (verificado el 20/11/2026):** el log muestra `Error status returned by url [https://api.sonarcloud.io/analysis/engine]: 403`. El código está bien; el problema es el **token**, que está vencido, fue revocado o no tiene permiso sobre el proyecto. Para arreglarlo:
 > 1. En SonarCloud, entra a *My Account → Security* y genera un token nuevo.

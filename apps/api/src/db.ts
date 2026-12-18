@@ -124,7 +124,7 @@ const MIGRATIONS: string[][] = [
     `CREATE INDEX scans_created ON scans(created_at)`,
   ],
   [
-    // Telemetría persistente (docs/PLAN_AMPLIACION.md §13.6). Ninguna tabla guarda datos
+    // Telemetría persistente (docs/planificacion/PLAN_AMPLIACION.md §13.6). Ninguna tabla guarda datos
     // personales salvo feature_events, que usa un seudónimo y solo con consentimiento.
     `CREATE TABLE metrics_minute (t INTEGER PRIMARY KEY,
        requests INTEGER NOT NULL,
@@ -253,7 +253,7 @@ const MIGRATIONS: string[][] = [
   ],
 ];
 
-/** Plazos de conservación (docs/PLAN_AMPLIACION.md §13.2). */
+/** Plazos de conservación (docs/planificacion/PLAN_AMPLIACION.md §13.2). */
 export const RETENTION = {
   /** Escaneos de sesiones anónimas. */
   anonymousScansDays: 30,

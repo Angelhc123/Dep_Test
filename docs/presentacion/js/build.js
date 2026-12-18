@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = dirname(fileURLToPath(import.meta.url));
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function incrustar(html) {
   return html
@@ -26,6 +26,6 @@ for (const [fuente, salida] of [
   ["fuente-calidad.html", "DepScan-Calidad.html"],
 ]) {
   if (!existsSync(join(dir, fuente))) continue;
-  writeFileSync(join(dir, salida), incrustar(readFileSync(join(dir, fuente), "utf8")));
+  writeFileSync(join(dir, "diapositivas", salida), incrustar(readFileSync(join(dir, fuente), "utf8")));
   console.log(`${salida} generado`);
 }

@@ -20,7 +20,7 @@ const KIND: Record<HealthAlert["kind"], string> = {
 };
 
 /**
- * Alertas de salud del reporte (docs/PLAN_AMPLIACION.md §8): van aparte de los hallazgos
+ * Alertas de salud del reporte (docs/planificacion/PLAN_AMPLIACION.md §8): van aparte de los hallazgos
  * porque no son vulnerabilidades con CVE. El malware aparece aquí y en los hallazgos con el mismo ID.
  */
 export function AlertsPanel({ alerts }: { alerts: HealthAlert[] }) {

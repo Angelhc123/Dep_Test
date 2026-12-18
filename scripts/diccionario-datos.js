@@ -1,4 +1,4 @@
-// Genera docs/DICCIONARIO_DATOS.md a partir del esquema real de SQLite.
+// Genera docs/diccionario/DICCIONARIO_DATOS.md a partir del esquema real de SQLite.
 // Aplica las migraciones de apps/api (requiere `tsc -b apps/api`) sobre una base en memoria
 // y lee tablas, columnas, claves e índices con PRAGMA. Las descripciones viven aquí abajo.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Database } from "../apps/api/dist/db.js";
 
-const SALIDA = process.argv[2] ?? "docs/DICCIONARIO_DATOS.md";
+const SALIDA = process.argv[2] ?? "docs/diccionario/DICCIONARIO_DATOS.md";
 
 const TABLAS = {
   scans: "Historial de escaneos. Guarda el resumen para el listado y el reporte completo en JSON.",

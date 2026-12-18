@@ -179,7 +179,7 @@ export function applyNvd(v: Vulnerability, info: CveInfo | null | undefined): Vu
 
 /**
  * Respaldo de NVD (CISA Vulnrichment / registro CVE): su CVSS gana a los de OSV, pero nunca
- * al de NVD (precedencia de docs/PLAN_AMPLIACION.md §5). El CWE solo se usa si no hay otro.
+ * al de NVD (precedencia de docs/planificacion/PLAN_AMPLIACION.md §5). El CWE solo se usa si no hay otro.
  */
 export function applyVulnrichment(v: Vulnerability, info: CveInfo | null | undefined): Vulnerability {
   if (!info) return v;

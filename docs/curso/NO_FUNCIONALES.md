@@ -10,7 +10,7 @@ Este documento cubre cinco aspectos que se van a evaluar: **manejo de sesiones, 
 | Logs | Logs JSON estructurados (pino):<br>• cada petición lleva un **ID de correlación** (`X-Request-Id`);<br>• cada escaneo emite un evento de negocio `event="scan"`;<br>• cookies y tokens se **redactan** (nunca aparecen). | 4 de integración y 2 de sistema |
 | Telemetría | Métricas en vivo en `/api/metrics` (JSON) y `/metrics` (formato **Prometheus**):<br>• peticiones, latencia p50/p95/p99 y errores 5xx;<br>• escaneos por semáforo y por origen;<br>• aciertos de caché, sesiones vigentes y tamaño del historial.<br>Además, telemetría **persistente** en SQLite por rango (1 h a 1 año): 33 gráficos y 66 indicadores en 9 pestañas, agregados y sin datos personales.<br>La página **Estado** de la web la ve solo quien inició sesión con un correo de `ADMIN_EMAILS`; un colector externo puede entrar en su lugar con `METRICS_TOKEN`. | 16 de integración, 1 de sistema, 1 de UI y 1 escenario BDD |
 
-Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y reportes* (ver `docs/AUTOMATIZACION_PRUEBAS.md`). Las de integración están en `apps/api/test/no-funcionales.test.ts`.
+Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y reportes* (ver `docs/curso/AUTOMATIZACION_PRUEBAS.md`). Las de integración están en `apps/api/test/no-funcionales.test.ts`.
 
 ---
 
@@ -103,7 +103,7 @@ Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y re
 | Historial | Escaneos guardados |
 | Proceso | Tiempo activo, memoria residente |
 
-**Telemetría persistente (Fase T del plan).** Lo anterior vive en memoria y se pierde al reiniciar. Además, `apps/api/src/analytics.ts` guarda en SQLite (esquema v4, ver `docs/DICCIONARIO_DATOS.md`):
+**Telemetría persistente (Fase T del plan).** Lo anterior vive en memoria y se pierde al reiniciar. Además, `apps/api/src/analytics.ts` guarda en SQLite (esquema v4, ver `docs/diccionario/DICCIONARIO_DATOS.md`):
 
 | Tabla | Qué guarda | Plazo |
 |---|---|---|
@@ -116,7 +116,7 @@ Todas estas pruebas corren solas en cada push, dentro del workflow *Pruebas y re
 
 La página **Estado** tiene 9 pestañas (Resumen, Tráfico, Escaneos, Vulnerabilidades, Remediación, Salud, Fuentes, Usuarios, Infraestructura), un selector de rango (1 h, 24 h, 7 días, 30 días, 1 año), **33 gráficos** y **66 indicadores**. Cada gráfico tiene un botón *Ver tabla* con los mismos datos. Algunos se llenan cuando lleguen las fases siguientes del plan (KEV, EPSS, malware, alertas de salud); mientras tanto muestran "Sin datos en este rango".
 
-**Privacidad de la telemetría** (Ley 29733, `docs/PLAN_AMPLIACION.md` §13.2):
+**Privacidad de la telemetría** (Ley 29733, `docs/planificacion/PLAN_AMPLIACION.md` §13.2):
 - Todo es agregado; nunca se guardan correos, nombres, IP ni nombres de proyecto.
 - Los rankings de paquetes y CVE solo muestran lo visto en **5 o más proyectos distintos** (k-anonimato). Los repos privados no entran en los rankings.
 - Los usuarios se cuentan con un **seudónimo HMAC** que no permite recuperar su identidad.

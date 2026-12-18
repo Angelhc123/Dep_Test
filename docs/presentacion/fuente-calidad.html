@@ -204,7 +204,7 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
       <tr><td><b>Integración y sistema</b></td><td>Vitest + Fastify inject · servidor real</td><td class="y">52/52 · 25/25</td><td>Panel → <code>/unitarias</code> <code>/sistema</code></td></tr>
       <tr><td><b>Interfaz de usuario</b></td><td>Playwright (escritorio + móvil)</td><td class="y">16/16 + videos</td><td>Panel → <code>/ui</code></td></tr>
       <tr><td><b>Aceptación de usuario</b></td><td>Gherkin en español + playwright-bdd</td><td class="y">12/12 escenarios</td><td>Panel → <code>/aceptacion</code></td></tr>
-      <tr><td><b>No funcionales</b></td><td>Sesiones · historial · caché · logs · telemetría</td><td class="y">implementado + probado</td><td><code>docs/NO_FUNCIONALES.md</code> · página <b>Estado</b></td></tr>
+      <tr><td><b>No funcionales</b></td><td>Sesiones · historial · caché · logs · telemetría</td><td class="y">implementado + probado</td><td><code>docs/curso/NO_FUNCIONALES.md</code> · página <b>Estado</b></td></tr>
       <tr><td><b>Reto</b></td><td>Plugin VS Code + skills + agente</td><td class="y">8/8 e2e · .vsix</td><td>Panel → <code>/extension</code> · <code>apps/vscode</code></td></tr>
     </table>
     <p class="small muted" style="margin-top:14px">Todo corre solo en GitHub Actions en cada push a <code>main</code>; nada se ejecuta a mano para la presentación. *Mutación: última corrida completa antes de ampliar a 18 ecosistemas; se repite en CI.</p>
@@ -455,7 +455,7 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
       <tr><td><b>Logs</b></td><td>JSON estructurado (pino); <code>X-Request-Id</code> de correlación; evento <code>event="scan"</code>; cookies y tokens <b>redactados</b></td><td><code>app.ts</code> (logger, onSend)</td><td>mismo ID en respuesta y log · <b>nunca escribe cookies</b></td></tr>
       <tr><td><b>Telemetría</b></td><td><code>/api/metrics</code> (JSON, persistente en SQLite por rango) y <code>/metrics</code> (Prometheus); página <b>Estado</b>, solo para el administrador (<code>ADMIN_EMAILS</code>)</td><td><code>telemetry.ts</code> · <code>analytics.ts</code> · <code>Status.tsx</code></td><td>conteos · formato Prometheus · acceso restringido · UI y BDD</td></tr>
     </table>
-    <p class="small muted" style="margin-top:10px">Detalle: <code>docs/NO_FUNCIONALES.md</code> · pruebas en <code>apps/api/test/no-funcionales.test.ts</code> y <code>tests/sistema/</code></p>
+    <p class="small muted" style="margin-top:10px">Detalle: <code>docs/curso/NO_FUNCIONALES.md</code> · pruebas en <code>apps/api/test/no-funcionales.test.ts</code> y <code>tests/sistema/</code></p>
   </div>
 </section>
 
@@ -567,7 +567,7 @@ depscan_history_scans_stored 21</pre></div>
         <li>Job <code>Extensión VS Code (e2e + .vsix)</code> en <code>pruebas.yml</code>.</li>
         <li>VS Code corre en pantalla virtual (<code>xvfb-run</code>).</li>
         <li>Empaqueta con <code>vsce</code> y lo publica en GitHub Pages.</li>
-        <li>Docs: <code>docs/RETO_VSCODE.md</code> · <code>apps/vscode/README.md</code></li>
+        <li>Docs: <code>docs/curso/RETO_VSCODE.md</code> · <code>apps/vscode/README.md</code></li>
       </ul></div>
   </div>
   <img class="shot" src="{{IMG:extension}}" alt="Página de descarga de la extensión" style="margin-top:12px; height:150px; width:100%; object-fit:cover; object-position:top">

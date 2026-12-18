@@ -65,7 +65,7 @@ export interface ScanSources {
   registry?: RegistrySource;
   /** Respaldo de NVD (CISA Vulnrichment): CVSS y CWE de CVE que NVD no analizó. */
   vulnrichment?: CveEnricher;
-  /** Priorización (docs/PLAN_AMPLIACION.md §9): cada una es opcional y puede fallar sin romper el escaneo. */
+  /** Priorización (docs/planificacion/PLAN_AMPLIACION.md §9): cada una es opcional y puede fallar sin romper el escaneo. */
   kev?: KevSource;
   epss?: EpssSource;
   exploits?: ExploitSource;

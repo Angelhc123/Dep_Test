@@ -348,7 +348,7 @@ export interface ScanReport {
 ```
 
 - **Compatibilidad:** los reportes v1 del historial (SQLite) se siguen leyendo. La web trata los campos que faltan como "sin datos", y la página *Compare* compara v1 con v2 sin errores.
-- `docs/DICCIONARIO_DATOS.md` se regenera con `npm run docs:datos`.
+- `docs/diccionario/DICCIONARIO_DATOS.md` se regenera con `npm run docs:datos`.
 
 ---
 
@@ -494,7 +494,7 @@ Nueva migración en `apps/api/src/db.ts` (el array de migraciones ya existe):
 - **Índices:** por `minute`/`day`/`at` en todas las tablas y por `source` en `source_calls`.
 - **Escritura en lote:** `Telemetry` acumula en memoria y vuelca a SQLite cada minuto (una transacción), para no frenar las peticiones.
 - **Compactación y purga:** un job cada hora pasa de minuto a hora y de hora a día, y borra lo vencido.
-- **`docs/DICCIONARIO_DATOS.md`** se regenera con `npm run docs:datos`.
+- **`docs/diccionario/DICCIONARIO_DATOS.md`** se regenera con `npm run docs:datos`.
 
 ### 13.7 Cambios en el código
 
@@ -620,7 +620,7 @@ Los esfuerzos son **estimaciones en días-persona** para orientarse, no compromi
 | ADR-021 | Telemetría persistente: tablas, compactación y conservación (por qué SQLite y no Prometheus/Grafana como única fuente) |
 | ADR-022 | Privacidad: solo agregados, umbral de 5, seudónimos con HMAC, consentimiento para analíticas y derechos ARCO |
 
-También se actualizan `docs/ARQUITECTURA.md`, `docs/DICCIONARIO_DATOS.md`, `README.md` y los documentos RUP FD03 (requisitos), FD04 (arquitectura) y FD05 (informe final).
+También se actualizan `docs/diccionario/DICCIONARIO_DATOS.md`, `README.md` y los documentos RUP FD03 (requisitos), FD04 (arquitectura) y FD05 (informe final).
 
 ---
 

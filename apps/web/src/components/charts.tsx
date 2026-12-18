@@ -66,7 +66,7 @@ export function ChartCard({
   children,
   className = "",
 }: {
-  /** Número del gráfico en el plan (docs/PLAN_AMPLIACION.md §13.4). */
+  /** Número del gráfico en el plan (docs/planificacion/PLAN_AMPLIACION.md §13.4). */
   n?: number;
   title: string;
   note?: ReactNode;

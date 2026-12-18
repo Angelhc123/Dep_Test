@@ -15,7 +15,7 @@ Los documentos viven en `docs/RUP/FDxx-EPIS-*.md`. Las plantillas traen carátul
 - Tablas en Markdown para todo dato comparable (costos, riesgos, requerimientos, actores).
 - Diagramas **solo** en bloques ```mermaid (flowchart, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2, gantt, pie, C4/flowchart por capas). Cada diagrama lleva un título en negrita y una frase que lo explique.
 - Montos en soles (S/), tipo de cambio declarado (US$ 1 = S/ 3.75). Toda cifra estimada se declara como estimación y con su supuesto.
-- No contradecir el código: datos técnicos se toman de `docs/ARQUITECTURA.md`, `docs/decisiones/`, `docs/informe/` y del código en `packages/`, `apps/`.
+- No contradecir el código: datos técnicos se toman de `docs/RUP/FD04-EPIS-Informe_Arquitectura_de_Software.md`, `docs/decisiones/`, `docs/informe/` y del código en `packages/`, `apps/`.
 
 ## Tono por documento
 | Documento | Lenguaje | Contenido clave |
@@ -43,7 +43,7 @@ Al terminar, revisar que cada título de la plantilla tenga contenido y que cada
 - Al abrir el .docx, Word pregunta si actualizar los campos: responder "Sí" para numerar el índice.
 
 ## Diccionario de datos
-- `docs/DICCIONARIO_DATOS.md` se genera con `npm run docs:datos` (script `scripts/diccionario-datos.js`), que aplica las migraciones reales de `apps/api/src/db.ts` y lee el esquema con PRAGMA.
+- `docs/diccionario/DICCIONARIO_DATOS.md` se genera con `npm run docs:datos` (script `scripts/diccionario-datos.js`), que aplica las migraciones reales de `apps/api/src/db.ts` y lee el esquema con PRAGMA.
 - El workflow `.github/workflows/diccionario-datos.yml` lo regenera y commitea en cada push a main que toque `db.ts` o el script.
 - Si se agrega una tabla o columna, escribir su descripción en el script: sin ella el script falla.
 - En FD04 (vista de datos) y FD03 se debe citar este diccionario, no duplicarlo a mano.

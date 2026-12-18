@@ -2,7 +2,7 @@ import type { Dependency, Finding, HealthAlert } from "../domain/types.js";
 import type { PackageInfo } from "../sources/ports.js";
 
 /**
- * Alertas de salud (docs/PLAN_AMPLIACION.md §8): problemas que no son una vulnerabilidad
+ * Alertas de salud (docs/planificacion/PLAN_AMPLIACION.md §8): problemas que no son una vulnerabilidad
  * con CVE pero conviene revisar. Cada alerta tiene una sola fuente y un solo papel:
  * - malware: OSV (avisos MAL-); también es hallazgo, con el mismo ID, pero no cuenta en bySeverity;
  * - deprecated / yanked: el registro del ecosistema, sobre la versión instalada.

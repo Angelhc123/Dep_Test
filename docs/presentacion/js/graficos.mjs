@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DIR = dirname(fileURLToPath(import.meta.url));
+const DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const leer = (f) => JSON.parse(readFileSync(join(DIR, "datos", f), "utf8"));
 const tel = leer("telemetria-demo.json");
 const ci = leer("resumen-ci.json");

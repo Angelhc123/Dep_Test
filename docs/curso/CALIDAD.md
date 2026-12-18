@@ -26,7 +26,7 @@ flowchart LR
 | Tests nuevos | `packages/core/test/{http,osv-client,nvd-client,registry-client,github-source,files,types}.test.ts` | Cubren los adaptadores HTTP y de fuentes externas (antes sin pruebas), subiendo la cobertura del proyecto de ~80% a ~89% (statements). |
 | Workflow de calidad | `.github/workflows/calidad.yml` | Corre en cada push/PR: tests+cobertura, SonarCloud, Snyk, Semgrep y Hadolint (Dockerfile). |
 | Config de SonarCloud | `sonar-project.properties` | Organización, project key, fuentes/tests y ruta del `lcov.info` para que Sonar lea la cobertura real. |
-| GitHub Pages | `.github/workflows/pruebas.yml`, `scripts/pages-index.js` | En cada push a `main`: publica el panel de pruebas (unitarias, integración, sistema, mutación, UI, aceptación), la cobertura, el reporte de depscan sobre sí mismo y enlaces a SonarCloud/Code Scanning. Ver `docs/AUTOMATIZACION_PRUEBAS.md`. |
+| GitHub Pages | `.github/workflows/pruebas.yml`, `scripts/pages-index.js` | En cada push a `main`: publica el panel de pruebas (unitarias, integración, sistema, mutación, UI, aceptación), la cobertura, el reporte de depscan sobre sí mismo y enlaces a SonarCloud/Code Scanning. Ver `docs/curso/AUTOMATIZACION_PRUEBAS.md`. |
 
 ## Configuración pendiente (una sola vez, desde GitHub.com)
 

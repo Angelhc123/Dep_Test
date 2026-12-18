@@ -24,17 +24,17 @@ Detecta las dependencias vulnerables de proyectos npm (JavaScript) y PyPI (Pytho
 
 ### 2. Problema detallado con fuentes
 
-Documentado en `proyecto.md` (planteamiento inicial, con fuentes) y formalizado en `docs/RUP/FD02-EPIS-Informe_Vision.md`, sección 2.2 "Definición del problema":
+Documentado en `docs/planificacion/PLANTEAMIENTO.md` (planteamiento inicial, con fuentes) y formalizado en `docs/RUP/FD02-EPIS-Informe_Vision.md`, sección 2.2 "Definición del problema":
 
 > El problema de revisar manualmente si las librerías de un proyecto tienen vulnerabilidades conocidas y decidir cómo corregirlas afecta a estudiantes de Ingeniería de Sistemas, desarrolladores de equipos pequeños y docentes que evalúan proyectos. Su impacto es: proyectos entregados con fallas públicas explotables, horas perdidas investigando avisos dispersos, actualizaciones "a ciegas" que rompen la aplicación o siguen siendo vulnerables, y falta de evidencia del estado de seguridad.
 
-**Casos reales que respaldan el problema** (`docs/presentacion/SPEECH.md`, diapositivas 2–3, y FD01 §3):
+**Casos reales que respaldan el problema** (FD01 §3):
 - **Equifax (2017):** Apache Struts sin parchear durante dos meses → datos de 147 millones de personas expuestos.
 - **Log4Shell / Log4j (2021):** CVSS 10.0, explotable con una sola línea de texto; la mayoría de organizaciones no sabía que usaba la librería porque llegaba como dependencia transitiva.
 - **OWASP Top 10 (2021), categoría A06:** "Componentes vulnerables y desactualizados", entre los diez riesgos principales de aplicaciones web.
 - Dato propio: en OWASP NodeGoat, de 1091 dependencias el **97 %** son transitivas (no aparecen en `package.json`).
 
-Fuentes completas (API de OSV, API de NVD, informe del GAO sobre Equifax, documentación de NodeSecure, OWASP, etc.) listadas al final de `proyecto.md` y en la bibliografía de FD01/FD02.
+Fuentes completas (API de OSV, API de NVD, informe del GAO sobre Equifax, documentación de NodeSecure, OWASP, etc.) listadas al final de `docs/planificacion/PLANTEAMIENTO.md` y en la bibliografía de FD01/FD02.
 
 ### 3. Objetivos de investigación y solución medibles
 
@@ -74,7 +74,7 @@ Workflow `.github/workflows/calidad.yml`, disparado en cada push a `main`. Herra
 | Hadolint | ✅ Sin hallazgos | Code Scanning |
 | SonarCloud | Calidad y cobertura | [SonarCloud](https://sonarcloud.io/project/overview?id=Angelhc123_Dep_Test) |
 
-Los hallazgos reportados por Semgrep y SnykCode durante el desarrollo ya se corrigieron (ver historial de commits "fix(seguridad)"). Detalle y guion de demo en `docs/AUTOMATIZACION_PRUEBAS.md` §2.
+Los hallazgos reportados por Semgrep y SnykCode durante el desarrollo ya se corrigieron (ver historial de commits "fix(seguridad)"). Detalle y guion de demo en `docs/curso/AUTOMATIZACION_PRUEBAS.md` §2.
 
 ### 9. Automatización de pruebas unitarias y mutación + reporte
 
@@ -105,7 +105,7 @@ Se eligió la **segunda opción**: la extensión **DepScan para VS Code** (`apps
 | Skills | 3 *Language Model Tools*: `depscan_scan`, `depscan_vulnerability`, `depscan_fix`, más la skill de Claude Code `revisar-dependencias` |
 | Agente | `@depscan` en el chat de VS Code (`/scan`, `/fix`, `/explain` y preguntas libres), con un bucle de *tool calling* |
 
-Reutiliza el mismo motor (`@depscan/core`) que la web, la API y la CLI: ningún análisis se duplicó. Pruebas: **17/17** unitarias (`manifiestos.ts`) y **8/8** E2E en un VS Code real (`@vscode/test-electron`, `xvfb-run` en CI). El `.vsix` se genera y publica solo en cada push, en el panel. Detalle completo y guion de demo (≈4 min) en `docs/RETO_VSCODE.md`.
+Reutiliza el mismo motor (`@depscan/core`) que la web, la API y la CLI: ningún análisis se duplicó. Pruebas: **17/17** unitarias (`manifiestos.ts`) y **8/8** E2E en un VS Code real (`@vscode/test-electron`, `xvfb-run` en CI). El `.vsix` se genera y publica solo en cada push, en el panel. Detalle completo y guion de demo (≈4 min) en `docs/curso/RETO_VSCODE.md`.
 
 Dentro de la propia aplicación web hay un botón **"⬇ Instalar en VS Code"** (arriba a la derecha) que descarga el `.vsix` y muestra capturas de cómo instalarla y usarla.
 
@@ -115,7 +115,7 @@ Dentro de la propia aplicación web hay un botón **"⬇ Instalar en VS Code"** 
 
 ### 14. Video de explicación/venta de la aplicación (≤ 10 minutos)
 
-Enlace: ver `VideoProyecto/VideoProyecto.txt` en el repositorio de evidencias. Guion disponible en `docs/presentacion/SPEECH.md` (estructura resumida, no la versión completa de 28 diapositivas) y en las diapositivas `docs/presentacion/DepScan-Presentacion.(html|pdf)`.
+Enlace: ver `VideoProyecto/VideoProyecto.txt` en el repositorio de evidencias. Diapositivas en `docs/presentacion/diapositivas/DepScan-Presentacion.(html|pdf)`.
 
 ### 15. 50 videos de estudiantes o usuarios utilizando la aplicación
 
@@ -139,4 +139,4 @@ flowchart LR
     PUB --> GP[GitHub Pages: panel + reportes HTML]
 ```
 
-Detalle ampliado de cada fila en `docs/AUTOMATIZACION_PRUEBAS.md` y `docs/NO_FUNCIONALES.md`.
+Detalle ampliado de cada fila en `docs/curso/AUTOMATIZACION_PRUEBAS.md` y `docs/curso/NO_FUNCIONALES.md`.

@@ -204,7 +204,7 @@ ol.steps li { font-size: 15px; line-height: 1.45; }
       <tr><td><b>Logs</b></td><td>JSON estructurado (pino); <code>X-Request-Id</code> de correlación; evento <code>event="scan"</code>; cookies y tokens <b>redactados</b></td><td><code>app.ts</code> (logger, onSend)</td><td>mismo ID en respuesta y log · <b>nunca escribe cookies</b></td></tr>
       <tr><td><b>Telemetría</b></td><td><code>/api/metrics</code> (JSON) y <code>/metrics</code> (Prometheus); serie por minuto; página <b>Estado</b> con gráficos; <code>METRICS_TOKEN</code> opcional</td><td><code>telemetry.ts</code> · <code>Status.tsx</code></td><td>conteos · formato Prometheus · serie de 60 min · UI y BDD</td></tr>
     </table>
-    <p class="small muted" style="margin-top:10px">Detalle: <code>docs/NO_FUNCIONALES.md</code> · pruebas en <code>apps/api/test/no-funcionales.test.ts</code> y <code>tests/sistema/</code></p>
+    <p class="small muted" style="margin-top:10px">Detalle: <code>docs/curso/NO_FUNCIONALES.md</code> · pruebas en <code>apps/api/test/no-funcionales.test.ts</code> y <code>tests/sistema/</code></p>
   </div>
 </section>
 

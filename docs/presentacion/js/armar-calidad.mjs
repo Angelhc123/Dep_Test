@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = dirname(fileURLToPath(import.meta.url));
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const leer = (f) => readFileSync(join(dir, f), "utf8");
 const base = leer("fuente.html");
 const inicio = base.indexOf('<div id="stage">') + '<div id="stage">'.length;

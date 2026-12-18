@@ -52,7 +52,7 @@ Tacna – Perú
 | OSV-Scanner (Google) | CLI, gratuita | Lista fallas pero no propone una versión segura verificada ni mitigaciones; en inglés. |
 | Snyk, Mend, Sonatype | Plataformas comerciales | Costo por desarrollador; planes gratuitos limitados. |
 
-**Antecedente académico.** El planteamiento original del proyecto (documento `docs/PLANTEAMIENTO.md`) identificó que reconstruir solo "leer y consultar" duplicaría una herramienta gratuita. Por eso el proyecto se justifica en el **motor propio**, la **lógica de remediación** y la **medición de resultados reales** contra herramientas reconocidas.
+**Antecedente académico.** El planteamiento original del proyecto (documento `docs/planificacion/PLANTEAMIENTO.md`) identificó que reconstruir solo "leer y consultar" duplicaría una herramienta gratuita. Por eso el proyecto se justifica en el **motor propio**, la **lógica de remediación** y la **medición de resultados reales** contra herramientas reconocidas.
 
 # 2. Planteamiento del Problema
 
@@ -255,13 +255,13 @@ Todo corre solo en cada push a `main`, en los workflows `calidad.yml` y `pruebas
 | Semgrep | Patrones de código inseguro (SAST) | ✅ Sin hallazgos abiertos |
 | Snyk | Dependencias y el `Dockerfile` (SCA) | ✅ Sin hallazgos abiertos |
 | Hadolint | Buenas prácticas del `Dockerfile` | ✅ Sin hallazgos |
-| SonarCloud | Calidad y cobertura | ⚠️ Requiere token propio del repositorio (ver `docs/CALIDAD.md`) |
+| SonarCloud | Calidad y cobertura | ⚠️ Requiere token propio del repositorio (ver `docs/curso/CALIDAD.md`) |
 
 Los hallazgos reportados por Semgrep y SnykCode durante el desarrollo se corrigieron y las pruebas unitarias se reclasificaron donde correspondía (ver historial de commits "fix(seguridad)").
 
 **g) Extensión de VS Code (reto de la unidad)**
 
-El motor probado 231 veces ahora corrige vulnerabilidades dentro del editor: subrayado de la dependencia vulnerable, hover con el detalle, Quick Fix a la versión segura verificada y un agente `@depscan` que decide con *tool calling* qué skill ejecutar. El detalle técnico está en `docs/RETO_VSCODE.md` y en FD04 (CU-11, ADR-12).
+El motor probado 231 veces ahora corrige vulnerabilidades dentro del editor: subrayado de la dependencia vulnerable, hover con el detalle, Quick Fix a la versión segura verificada y un agente `@depscan` que decide con *tool calling* qué skill ejecutar. El detalle técnico está en `docs/curso/RETO_VSCODE.md` y en FD04 (CU-11, ADR-12).
 
 # 5. Cronograma
 

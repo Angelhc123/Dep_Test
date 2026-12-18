@@ -112,7 +112,7 @@ export interface ResolvedGraph {
 }
 
 /**
- * Grafo de dependencias ya resuelto de un paquete publicado (docs/PLAN_AMPLIACION.md §7,
+ * Grafo de dependencias ya resuelto de un paquete publicado (docs/planificacion/PLAN_AMPLIACION.md §7,
  * fuente deps.dev). Sirve para conocer las transitivas cuando no hay lockfile (Maven, Gradle…).
  */
 export interface DependencyGraphSource {

@@ -26,7 +26,7 @@ deduplicación CVE/GHSA/PYSEC, prioridad por severidad, versión mínima segura 
 - **CLI** para CI: código de salida ≠ 0 si hay hallazgos sobre el umbral.
 - Despliegue en **Railway** con un solo servicio.
 
-> Planteamiento: [`docs/PLANTEAMIENTO.md`](docs/PLANTEAMIENTO.md) · Arquitectura: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
+> Planteamiento: [`docs/planificacion/PLANTEAMIENTO.md`](docs/planificacion/PLANTEAMIENTO.md) · Arquitectura: [`docs/RUP/FD04-EPIS-Informe_Arquitectura_de_Software.md`](docs/RUP/FD04-EPIS-Informe_Arquitectura_de_Software.md) ·
 > Despliegue: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) · Benchmark: [`docs/informe/`](docs/informe/)
 
 ## Requisitos
@@ -99,7 +99,7 @@ npm run benchmark    # depscan vs npm audit vs osv-scanner en repos fijados por 
 ```
 
 CI aplica además SonarCloud, Snyk, Semgrep y análisis estático del `Dockerfile`, y publica un panel
-de cobertura/calidad en GitHub Pages. Ver [docs/CALIDAD.md](docs/CALIDAD.md).
+de cobertura/calidad en GitHub Pages. Ver [docs/curso/CALIDAD.md](docs/curso/CALIDAD.md).
 
 ## Estructura
 

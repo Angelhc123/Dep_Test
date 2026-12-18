@@ -9,7 +9,7 @@ description: Genera o actualiza la documentación de depscan (arquitectura, ADRs
 
 | Archivo                             | Contenido                                                                           |
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `docs/ARQUITECTURA.md`              | Stack, arquitectura, estructura de carpetas, API, plan por fases. Fuente de verdad. |
+| `docs/RUP/FD04-EPIS-Informe_Arquitectura_de_Software.md` | Stack, arquitectura, estructura de carpetas, API, plan por fases. Fuente de verdad. |
 | `docs/decisiones/ADR-XXX-titulo.md` | Una decisión técnica por archivo (plantilla abajo).                                 |
 | `docs/DESPLIEGUE.md`                | Pasos de Railway, variables de entorno y volumen.                                   |
 | `README.md`                         | Qué es, cómo instalar, cómo correr y enlaces a `docs/`.                             |

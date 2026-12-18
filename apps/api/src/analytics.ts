@@ -4,7 +4,7 @@ import type { ScanReport } from "@depscan/core";
 import type { Telemetry } from "./telemetry.js";
 
 /**
- * Telemetría persistente (docs/PLAN_AMPLIACION.md §13). Guarda en SQLite lo que
+ * Telemetría persistente (docs/planificacion/PLAN_AMPLIACION.md §13). Guarda en SQLite lo que
  * `Telemetry` mide en memoria, para que sobreviva a los reinicios y alimente los
  * gráficos de la página Estado por rango (1 h … 1 año).
  *

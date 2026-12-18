@@ -5,7 +5,7 @@ description: Genera o modifica código del escáner de dependencias (depscan) re
 
 # Generar código para depscan
 
-Antes de escribir código, lee `docs/ARQUITECTURA.md` (secciones 3 y 4).
+Antes de escribir código, lee `docs/RUP/FD04-EPIS-Informe_Arquitectura_de_Software.md` (III. Vista Lógica y VI. Vista de Implementación).
 
 ## Reglas de arquitectura
 

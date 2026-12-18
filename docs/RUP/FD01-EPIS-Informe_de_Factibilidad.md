@@ -47,21 +47,23 @@ Tacna – Perú
 
 **Descripción general.** El software moderno se construye sobre librerías de terceros: un proyecto web promedio en npm incorpora cientos de paquetes, la mayoría de ellos de forma *transitiva* (dependencias de dependencias). Cuando una de esas librerías tiene una vulnerabilidad publicada y el equipo no lo advierte, la aplicación queda expuesta aunque su propio código sea correcto. El caso de referencia es Equifax (2017): un componente sin actualizar (Apache Struts, CVE-2017-5638) permitió la filtración de datos de unos 147 millones de personas, a pesar de que el parche existía dos meses antes del ataque.
 
-DepScan es un sistema web que **lee los archivos de dependencias de un proyecto** (`package.json`, `package-lock.json` y `requirements.txt`), determina la **versión exacta** de cada librería, la cruza con las bases públicas de vulnerabilidades **OSV** (Google) y **NVD** (NIST) y, a partir de esa información, **prioriza los riesgos y propone soluciones concretas**: la versión segura recomendada, todas las versiones seguras de la librería, los comandos para aplicar la actualización y medidas de mitigación cuando no es posible actualizar. El resultado se presenta en una interfaz web y en reportes descargables en HTML y PDF.
+DepScan es un sistema web que **lee los manifiestos y lockfiles de un proyecto**, hoy en **18 ecosistemas** (npm, PyPI, Maven/Gradle, NuGet, Go, Cargo, Composer, RubyGems, Pub, Hex, CRAN, Julia, Swift/CocoaPods, Hackage, Conan, Bioconductor y flujos de GitHub Actions, además de poder leer un SBOM ya generado en CycloneDX o SPDX), determina la **versión exacta** de cada librería, la cruza con las bases públicas de vulnerabilidades **OSV** (Google) y, opcionalmente, **NVD** (NIST) y, a partir de esa información, **prioriza los riesgos y propone soluciones concretas**: la versión segura recomendada —verificada contra todos los avisos del paquete, no solo contra el primero—, todas las versiones seguras de la librería, los comandos para aplicar la actualización y medidas de mitigación cuando no es posible actualizar. La priorización ya no es solo por severidad: suma si el paquete está en el catálogo de explotación activa de la agencia de ciberseguridad de EE. UU. (CISA KEV), la probabilidad de explotación (EPSS), exploits públicos conocidos, y señales de salud del paquete (malware, deprecado, sin soporte, licencia riesgosa, mala nota de OpenSSF Scorecard), resumidas en siete niveles de prioridad (P0–P6) y en el semáforo rojo/ámbar/verde. El resultado se presenta en una interfaz web, en reportes descargables en HTML y PDF, y en formatos para integrarse con otras herramientas (SARIF para GitHub Code Scanning, CycloneDX/SPDX/VEX). Además de la web, el motor se usa desde una CLI, una GitHub Action propia y una extensión de VS Code con un agente conversacional (`@depscan`) y *skills* para el chat del editor.
 
-**Objetivo general.** Desarrollar un sistema web que detecte dependencias con vulnerabilidades conocidas en proyectos npm y PyPI y proponga acciones de remediación verificadas, reduciendo el tiempo y la incertidumbre de la revisión manual.
+**Objetivo general.** Desarrollar un sistema web que detecte dependencias con vulnerabilidades conocidas en múltiples ecosistemas de software y proponga acciones de remediación verificadas, reduciendo el tiempo y la incertidumbre de la revisión manual.
 
 **Objetivos específicos.**
 
 | N.º | Objetivo específico | Indicador de logro |
 |---|---|---|
-| OE1 | Implementar un motor propio que interprete manifiestos y lockfiles y resuelva versiones exactas, incluidas dependencias transitivas. | Soporte de lockfile npm v1, v2 y v3, *workspaces* y `requirements.txt` con `-r`, extras y marcadores. |
+| OE1 | Implementar un motor propio que interprete manifiestos y lockfiles y resuelva versiones exactas, incluidas dependencias transitivas, en múltiples ecosistemas. | Soporte de 18 ecosistemas (npm, PyPI, Maven/Gradle, NuGet, Go, Cargo, Composer, RubyGems, Pub, Hex, CRAN, Julia, Swift/CocoaPods, Hackage, Conan, Bioconductor, GitHub Actions) más importación de SBOM CycloneDX/SPDX. |
 | OE2 | Consultar OSV en lote y enriquecer opcionalmente con NVD, deduplicando avisos repetidos (CVE, GHSA, PYSEC). | Una consulta en lote de hasta 1000 paquetes; cero avisos duplicados en el reporte. |
 | OE3 | Calcular, para cada librería vulnerable, la versión segura recomendada y todas las alternativas seguras. | Versiones evaluadas contra **todos** los avisos publicados del paquete. |
 | OE4 | Ofrecer una interfaz web con inicio de sesión (Google y GitHub), historial y reportes HTML/PDF. | Flujo completo probado en producción. |
 | OE5 | Validar los resultados frente a herramientas reconocidas. | Benchmark reproducible contra `npm audit` sobre repositorios fijados en un commit. |
+| OE6 | Priorizar los hallazgos con señales reales de explotación y de salud del paquete, no solo por severidad declarada. | Integración de CISA KEV, EPSS, exploits públicos, malware, fin de soporte, licencias y OpenSSF Scorecard; semáforo basado en 7 niveles de prioridad (P0–P6). |
+| OE7 | Ofrecer el motor desde más puntos de entrada además de la web. | CLI, GitHub Action propia (sube hallazgos a GitHub Code Scanning en SARIF) y extensión de VS Code con *skills* y agente conversacional (`@depscan`). |
 
-**Alcance resumido.** Ecosistemas npm y PyPI; fuentes OSV y NVD; uso vía web, línea de comandos (CLI) e integración continua; despliegue en la nube (Railway). Quedan fuera del alcance: el descubrimiento de vulnerabilidades nuevas (*zero-day*), el análisis de alcanzabilidad del código vulnerable y otros ecosistemas (Maven, Go, Cargo).
+**Alcance resumido.** 18 ecosistemas de software (ver OE1); fuentes OSV, NVD, CISA KEV, EPSS, deps.dev, OSS Index, endoflife.date y exploits públicos; salidas en HTML, PDF, SARIF, CycloneDX, SPDX y VEX; uso vía web, línea de comandos (CLI), GitHub Action, extensión de VS Code e integración continua; despliegue en la nube (Railway). Quedan fuera del alcance: el descubrimiento de vulnerabilidades nuevas (*zero-day*) y el análisis de alcanzabilidad del código vulnerable (si el proyecto realmente usa la parte afectada de la librería).
 
 # 2. Riesgos
 
@@ -109,7 +111,7 @@ quadrantChart
     R-12 Regresiones: [0.55, 0.55]
 ```
 
-Los riesgos R-11 y R-12 corresponden a los módulos agregados después de la primera entrega (telemetría, pruebas no funcionales y extensión de VS Code, detallados en `docs/AUTOMATIZACION_PRUEBAS.md` y `docs/RETO_VSCODE.md`); ambos ya cuentan con control continuo en el repositorio, por lo que su exposición se mantiene en el rango medio y no sube a alto.
+Los riesgos R-11 y R-12 corresponden a los módulos agregados después de la primera entrega (telemetría, pruebas no funcionales y extensión de VS Code, detallados en `docs/curso/AUTOMATIZACION_PRUEBAS.md` y `docs/curso/RETO_VSCODE.md`); ambos ya cuentan con control continuo en el repositorio, por lo que su exposición se mantiene en el rango medio y no sube a alto.
 
 # 3. Análisis de la Situación actual
 
@@ -183,6 +185,7 @@ El estudio evalúa si el proyecto puede realizarse con los recursos disponibles 
 **Capacidades técnicas comprobadas**
 
 - El motor procesa proyectos reales de más de 1000 dependencias (NodeGoat: 1091) en segundos, gracias a la consulta en lote de OSV (hasta 1000 paquetes por solicitud).
+- El mismo motor resuelve y analiza 18 ecosistemas distintos sin reescribir su lógica central: cada ecosistema nuevo solo agrega un adaptador de parseo, gracias a la arquitectura hexagonal (puertos y adaptadores).
 - La base de datos embebida SQLite elimina la necesidad de un servidor de base de datos aparte.
 - El sistema ya fue desplegado y probado en producción en `https://deptest-production-7f98.up.railway.app`.
 

@@ -73,15 +73,17 @@ DepScan es una aplicación web, acompañada de una herramienta de línea de coma
 
 | Área | Incluye |
 |---|---|
-| Ecosistemas | **npm** (JavaScript/TypeScript) y **PyPI** (Python). |
-| Archivos que interpreta | `package.json`, `package-lock.json` (v1, v2, v3 y *workspaces*), `npm-shrinkwrap.json`, `requirements*.txt` (con `-r`, extras, marcadores de entorno y *hashes*). |
-| Formas de ingresar un proyecto | Subir archivos o una carpeta desde el navegador; indicar un repositorio de GitHub (público, o privado con la cuenta conectada); carpeta local mediante la CLI. |
-| Fuentes de vulnerabilidades | **OSV** como fuente principal y **NVD** como enriquecimiento opcional del puntaje CVSS. |
-| Análisis | Versión exacta de cada dependencia (directa y transitiva), deduplicación de avisos (CVE/GHSA/PYSEC), severidad, semáforo de riesgo y priorización. |
-| Remediación | Versión recomendada, todas las versiones seguras, comandos de actualización (`npm install`, `npm update`, `overrides`, `pip install`), mitigaciones por tipo de falla (CWE) y enlaces a los parches. |
-| Reportes | Vista web interactiva, reporte HTML y reporte PDF descargables. |
+| Ecosistemas | **18 ecosistemas**: npm, PyPI, Maven/Gradle, NuGet, Go, Cargo, Composer, RubyGems, Pub, Hex, CRAN, Julia, Swift/CocoaPods, Hackage, Conan, Bioconductor y flujos de GitHub Actions; también importa un **SBOM** ya generado en CycloneDX o SPDX. |
+| Archivos que interpreta | El manifiesto y lockfile propio de cada ecosistema de la fila anterior (p. ej. `package.json`+`package-lock.json`/`yarn.lock`/`pnpm-lock.yaml`, `requirements*.txt`/`pyproject.toml`/`poetry.lock`, `pom.xml`, `go.mod`, `Cargo.toml`, `composer.json`, `Gemfile.lock`, `pubspec.lock`, etc.), o un SBOM CycloneDX/SPDX ya generado. |
+| Formas de ingresar un proyecto | Subir archivos o una carpeta desde el navegador; indicar un repositorio de GitHub (público, o privado con la cuenta conectada); carpeta local mediante la CLI; análisis automático en cada cambio mediante la GitHub Action propia; o desde el editor con la extensión de VS Code. |
+| Fuentes de vulnerabilidades y priorización | **OSV** como fuente principal; **NVD** como enriquecimiento opcional del puntaje CVSS; **CISA KEV** (explotación activa), **EPSS** (probabilidad de explotación) y exploits públicos para priorizar; deps.dev, OSS Index y endoflife.date para señales de salud del paquete. |
+| Análisis | Versión exacta de cada dependencia (directa y transitiva), deduplicación de avisos (CVE/GHSA/PYSEC), severidad, 7 niveles de prioridad (P0–P6: malware, explotación activa, explotabilidad, severidad), semáforo de riesgo, y alertas de salud (deprecado, versión retirada, sin soporte, licencia riesgosa, OpenSSF Scorecard bajo). |
+| Remediación | Versión recomendada, todas las versiones seguras, comandos de actualización por ecosistema (`npm install`, `overrides`, `pip install`, etc.), mitigaciones por tipo de falla (CWE) y enlaces a los parches. |
+| Reportes y salidas | Vista web interactiva, reporte HTML y PDF descargables, y formatos para integrarse con otras herramientas: **SARIF** (GitHub Code Scanning), **CycloneDX**, **SPDX** y **VEX**. |
 | Cuentas | Inicio de sesión con Google y GitHub, vinculación de ambas cuentas, historial por usuario, comparación de escaneos. |
-| Integración continua | CLI con código de salida configurable para detener una entrega si hay fallas graves. |
+| Integración continua | CLI con código de salida configurable, y una **GitHub Action propia** que sube los hallazgos a GitHub Code Scanning. |
+| Extensión de editor | Extensión de VS Code con *skills* y agente conversacional `@depscan` (ver 4.2, C-12). |
+| Observabilidad y privacidad | Telemetría agregada y anónima (página "Estado", `/metrics`), y derechos ARCO sobre los datos personales (Ley N.º 29733). |
 | Despliegue | Servicio único en Railway con base de datos SQLite en volumen persistente. |
 
 **Fuera del alcance (limitaciones declaradas)**
@@ -91,9 +93,8 @@ DepScan es una aplicación web, acompañada de una herramienta de línea de coma
 | No descubre vulnerabilidades nuevas (*zero-day*). | DepScan cruza versiones con avisos ya publicados; no analiza el código fuente de las librerías. |
 | No determina si el código vulnerable se ejecuta realmente (análisis de alcanzabilidad). | Requiere análisis estático por lenguaje; puede generar alertas no explotables, que se declaran como tales. |
 | Sin lockfile, la precisión disminuye. | Un rango como `^4.17.0` no indica la versión instalada; el sistema la marca como "no determinable" o la estima y lo advierte. |
-| No cubre Maven, Go, Cargo, NuGet, Composer ni RubyGems. | Se priorizaron los dos ecosistemas más usados en la Escuela; la arquitectura permite agregarlos. |
 | No aplica las correcciones automáticamente en el repositorio. | Modificar código de terceros sin revisión humana es riesgoso; el sistema entrega los pasos exactos. |
-| Depende de internet y de la disponibilidad de OSV/NVD. | Se mitiga con caché de 24 horas. |
+| Depende de internet y de la disponibilidad de OSV/NVD/las fuentes de priorización. | Se mitiga con caché persistente. |
 | El inicio de sesión con Google está en modo de prueba. | Solo los usuarios registrados como de prueba pueden ingresar hasta que Google verifique la aplicación. |
 
 ## 1.3. Definiciones, Siglas y Abreviaturas
@@ -114,6 +115,13 @@ DepScan es una aplicación web, acompañada de una herramienta de línea de coma
 | OSV | *Open Source Vulnerabilities*: base de datos abierta de Google. |
 | NVD | *National Vulnerability Database* del NIST (EE. UU.). |
 | SBOM | *Software Bill of Materials*: inventario de componentes de un software. |
+| CycloneDX / SPDX | Formatos estándar de SBOM que DepScan puede importar como entrada y exportar como salida. |
+| VEX | *Vulnerability Exploitability eXchange*: declara si una vulnerabilidad de un componente afecta realmente al producto. |
+| SARIF | *Static Analysis Results Interchange Format*: formato estándar que usan GitHub Code Scanning y otras herramientas de análisis estático. |
+| CISA KEV | *Known Exploited Vulnerabilities*: catálogo de la agencia de ciberseguridad de EE. UU. con vulnerabilidades que se sabe están siendo explotadas activamente. |
+| EPSS | *Exploit Prediction Scoring System*: probabilidad estimada de que una vulnerabilidad sea explotada en los próximos 30 días. |
+| OpenSSF Scorecard | Puntaje automatizado de buenas prácticas de seguridad del repositorio de un paquete. |
+| ARCO | Derechos de Acceso, Rectificación, Cancelación y Oposición sobre datos personales (Ley N.º 29733). |
 | Remediación | Acción para eliminar o reducir el riesgo de una vulnerabilidad. |
 | Mitigación | Medida temporal para reducir el riesgo sin actualizar. |
 | semver | *Semantic Versioning*: esquema de versiones MAYOR.MENOR.PARCHE usado por npm. |
@@ -129,7 +137,7 @@ DepScan es una aplicación web, acompañada de una herramienta de línea de coma
 | FD01 | Informe de Factibilidad de DepScan |
 | FD03 | Informe de Especificación de Requerimientos de DepScan |
 | FD04 | Informe de Arquitectura de Software de DepScan |
-| — | `docs/ARQUITECTURA.md` y registros de decisiones (`docs/decisiones/`) del repositorio |
+| — | Registros de decisiones (`docs/decisiones/`) del repositorio |
 | — | Informe de benchmark `docs/informe/benchmark-2026-10-13.md` |
 | — | OWASP Top 10 (2021), categoría A06: *Vulnerable and Outdated Components* |
 
@@ -139,7 +147,7 @@ DepScan aspira a ser **la herramienta de referencia en la Escuela para revisar l
 
 **Declaración de visión**
 
-> *Para* estudiantes y equipos de desarrollo que construyen proyectos con librerías de terceros, *quienes* necesitan saber si esas librerías son seguras y cómo corregirlas, *DepScan* es un sistema web de análisis de dependencias *que* detecta vulnerabilidades conocidas en npm y PyPI y entrega la versión segura y los pasos exactos para resolverlas. *A diferencia de* `npm audit` u OSV-Scanner, que trabajan por consola, cubren un solo ecosistema o solo listan fallas, *nuestro producto* unifica ambos ecosistemas, elimina avisos duplicados, verifica que la versión recomendada no tenga otras fallas y ofrece mitigaciones y reportes PDF en español.
+> *Para* estudiantes y equipos de desarrollo que construyen proyectos con librerías de terceros, *quienes* necesitan saber si esas librerías son seguras y cómo corregirlas, *DepScan* es un sistema web de análisis de dependencias *que* detecta vulnerabilidades conocidas en 18 ecosistemas de software, las prioriza con señales reales de explotación y entrega la versión segura y los pasos exactos para resolverlas. *A diferencia de* `npm audit` u OSV-Scanner, que trabajan por consola, cubren pocos ecosistemas o solo listan fallas, *nuestro producto* unifica los ecosistemas en un solo análisis, elimina avisos duplicados, verifica que la versión recomendada no tenga otras fallas, prioriza con CISA KEV y EPSS, y ofrece mitigaciones y reportes PDF en español, además de poder usarse desde la CLI, una GitHub Action y una extensión de VS Code con agente conversacional.
 
 # 2. Posicionamiento
 
@@ -154,13 +162,15 @@ DepScan aspira a ser **la herramienta de referencia en la Escuela para revisar l
 
 | Característica | npm audit | pip-audit | OSV-Scanner | Snyk (comercial) | **DepScan** |
 |---|---|---|---|---|---|
-| npm y PyPI en un solo análisis | No | No | Sí | Sí | **Sí** |
+| Varios ecosistemas en un solo análisis | No | No | Sí (menos) | Sí | **Sí (18)** |
 | Interfaz web | No | No | No | Sí | **Sí** |
 | En español | No | No | No | No | **Sí** |
 | Deduplica CVE/GHSA/PYSEC | Parcial | Parcial | Sí | Sí | **Sí** |
 | Verifica que la versión recomendada no tenga otras fallas | No | No | No | Sí | **Sí** |
 | Lista todas las versiones seguras | No | No | No | Parcial | **Sí** |
+| Prioriza con explotación activa (KEV) y EPSS | No | No | No | Sí | **Sí** |
 | Mitigaciones si no se puede actualizar | No | No | No | Parcial | **Sí** |
+| Salidas SARIF / CycloneDX / SPDX / VEX | Parcial | No | Parcial | Sí | **Sí** |
 | Reporte PDF | No | No | No | De pago | **Sí** |
 | Costo para el estudiante | Gratis | Gratis | Gratis | Plan gratuito limitado | **Gratis** |
 
@@ -382,7 +392,7 @@ Los costos provienen del estudio de factibilidad (FD01). Tipo de cambio: US$ 1 =
 | Rendimiento | Escaneo de 1000 dependencias en menos de 60 s, con soluciones. | Medición en NodeGoat (1091 dependencias, ~18 s). |
 | Disponibilidad | 99 % mensual (dependiente de Railway). | Healthcheck `/api/health` y reinicio automático. |
 | Usabilidad | Escaneo en un máximo de 3 acciones del usuario. | Prueba de recorrido en la interfaz. |
-| Confiabilidad | 100 % de las pruebas automatizadas aprobadas antes de desplegar. | 149 pruebas unitarias, 12 de integración, 20 de sistema, 14 de interfaz y 11 escenarios de aceptación, más 17 unitarias y 8 E2E de la extensión de VS Code, en GitHub Actions. |
+| Confiabilidad | 100 % de las pruebas automatizadas aprobadas antes de desplegar. | Pirámide completa (unitarias, mutación, integración, sistema, interfaz, aceptación) más las pruebas de la extensión de VS Code, ejecutadas en cada push por `calidad.yml` y `pruebas.yml`; conteo vigente y reportes en el panel público de GitHub Pages (ver `docs/curso/ENTREGABLES.md`). |
 | Seguridad | Cero secretos en el repositorio; tokens cifrados. | Revisión antes del commit; AES-256-GCM. |
 | Mantenibilidad | Motor sin dependencias externas y desacoplado. | Arquitectura de puertos y adaptadores (FD04). |
 
@@ -395,7 +405,7 @@ Se aplicó la técnica **MoSCoW**. El orden de construcción respetó las depend
 | **Must** (debe tener) | C-01, C-02, C-03, C-04, C-05, C-07 |
 | **Should** (debería tener) | C-06, C-08, C-09, C-11, C-12 |
 | **Could** (podría tener) | C-10, C-13 |
-| **Won't** (no en esta versión) | Otros ecosistemas, análisis de alcanzabilidad, corrección automática por *pull request* |
+| **Won't** (no en esta versión) | Análisis de alcanzabilidad, corrección automática por *pull request* |
 
 ```mermaid
 flowchart TB
@@ -442,7 +452,7 @@ flowchart TB
 
 1. DepScan responde a un problema real y documentado: los componentes vulnerables son una de las principales causas de incidentes de seguridad (OWASP A06).
 2. El producto se diferencia de las herramientas gratuitas existentes porque **no se limita a listar fallas**: verifica qué versiones son seguras, recomienda la de menor impacto, entrega los pasos exactos y ofrece mitigaciones, todo en español y con reportes formales.
-3. El alcance está delimitado con claridad: npm y PyPI, fuentes OSV y NVD, y limitaciones declaradas (sin *zero-day*, sin análisis de alcanzabilidad, menor precisión sin lockfile).
+3. El alcance está delimitado con claridad: 18 ecosistemas, fuentes OSV, NVD, CISA KEV y EPSS, y limitaciones declaradas (sin *zero-day*, sin análisis de alcanzabilidad, menor precisión sin lockfile).
 4. Las restricciones técnicas y presupuestarias son compatibles con un semestre académico y con una inversión menor a S/ 7,000.
 
 # RECOMENDACIONES
@@ -451,7 +461,7 @@ flowchart TB
 2. Integrar la CLI en GitHub Actions para revisar automáticamente cada cambio.
 3. Solicitar una API key gratuita de NVD para obtener el puntaje CVSS oficial más rápido.
 4. Completar la verificación de la app en Google para abrir el inicio de sesión a todos los usuarios.
-5. En versiones futuras, agregar otros ecosistemas (Maven, Go) y generación automática de *pull requests* de actualización.
+5. En versiones futuras, incorporar análisis de alcanzabilidad y generación automática de *pull requests* de actualización con revisión humana.
 
 # BIBLIOGRAFIA
 

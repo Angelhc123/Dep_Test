@@ -69,7 +69,7 @@ El documento está dirigido al docente evaluador, a los desarrolladores que mant
 
 ## 2. Alcance
 
-Cubre el motor de análisis (`packages/core`), la API web (`apps/api`), la interfaz web (`apps/web`), la CLI (`apps/cli`) y la infraestructura de despliegue en Railway. Los requerimientos que la arquitectura satisface se especifican en FD03 (RF-01 a RF-20 y RNF-01 a RNF-11). Quedan fuera de este documento el detalle de la interfaz gráfica y los procedimientos de gestión del proyecto, tratados en FD02 y FD05.
+Cubre el motor de análisis (`packages/core`), la API web (`apps/api`), la interfaz web (`apps/web`), la CLI (`apps/cli`), la extensión de VS Code (`apps/vscode`), la GitHub Action propia (`action.yml`) y la infraestructura de despliegue en Railway. Los requerimientos que la arquitectura satisface se especifican en FD03 (RF-01 a RF-29 y RNF-01 a RNF-12). Quedan fuera de este documento el detalle de la interfaz gráfica y los procedimientos de gestión del proyecto, tratados en FD02 y FD05.
 
 **Stack tecnológico**
 
@@ -108,6 +108,12 @@ Cubre el motor de análisis (`packages/core`), la API web (`apps/api`), la inter
 | Adaptador | Implementación concreta de un puerto (`OsvClient`, `NvdClient`, `RegistryClient`, caché SQLite). |
 | Pipeline de escaneo | Secuencia `resolve → query → fetch → dedupe → enrich → analyze → remediate → report`. |
 | Owner key | Identificador del dueño de un escaneo: `user:<id>` o `anon:<sesión>`. |
+| CISA KEV | *Known Exploited Vulnerabilities*: catálogo de vulnerabilidades en explotación activa. |
+| EPSS | *Exploit Prediction Scoring System*: probabilidad estimada de explotación. |
+| SARIF | *Static Analysis Results Interchange Format*, usado por GitHub Code Scanning. |
+| SBOM / CycloneDX / SPDX | Inventario de componentes de software y sus formatos estándar. |
+| VEX | *Vulnerability Exploitability eXchange*: declara si una vulnerabilidad afecta realmente al producto. |
+| ARCO | Derechos de Acceso, Rectificación, Cancelación y Oposición (Ley N.º 29733). |
 
 ## 4. Referencias
 
@@ -115,8 +121,9 @@ Cubre el motor de análisis (`packages/core`), la API web (`apps/api`), la inter
 |---|---|
 | FD01 – Informe de Factibilidad | Riesgos, costos y viabilidad del proyecto. |
 | FD02 – Documento de Visión | Problema, interesados, alcance y características del producto. |
-| FD03 – Especificación de Requerimientos | RF, RNF, reglas de negocio y casos de uso CU-01 a CU-10. |
-| `docs/ARQUITECTURA.md` y `docs/decisiones/` | Descripción técnica y ADR del repositorio. |
+| FD03 – Especificación de Requerimientos | RF, RNF, reglas de negocio y casos de uso CU-01 a CU-12. |
+| `docs/planificacion/PLAN_AMPLIACION.md` y `docs/decisiones/` | Plan de ampliación de cobertura y ADR del repositorio (ADR-001 a ADR-020). |
+| `docs/diccionario/DICCIONARIO_DATOS.md` | Esquema completo y actualizado de las 17 tablas de la base de datos. |
 | Kruchten (1995) | Modelo de vistas 4+1 (ver Bibliografía). |
 
 # I. REPRESENTACIÓN ARQUITECTÓNICA
@@ -652,6 +659,40 @@ sequenceDiagram
     AG-->>DEV: respuesta en lenguaje simple (RNF-12)
 ```
 
+## Secuencia de CU-12: Ver el estado del sistema y administrar mis datos
+
+| Atributo | Detalle |
+|---|---|
+| Actores | Administrador (telemetría), Usuario registrado (derechos ARCO) |
+| Módulo / Componentes | `apps/web/src/pages/Status.tsx` (9 pestañas de telemetría), `apps/api/src/analytics.ts` (agrega la telemetría por rango, aplica el umbral de k-anonimato), `apps/api/src/db.ts` (`exportUser()` y `deleteUser()` para los derechos ARCO). |
+| Requerimientos relacionados | RF-28, RF-29 |
+
+Ninguna fila de telemetría identifica a una persona: los contadores que podrían hacerlo (p. ej. qué paquete vulnerable tiene un proyecto) se omiten del ranking si menos de *k* proyectos distintos los comparten.
+
+**Diagrama de secuencia del CU-12**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor ADM as Administrador
+    actor U as Usuario
+    participant WEB as Status.tsx
+    participant API as app.ts
+    participant AN as analytics.ts
+    participant DB as db.ts
+    ADM->>WEB: Abre "Estado", elige pestaña y rango
+    WEB->>API: GET /api/metrics?range=...
+    API->>AN: calcular(rango)
+    AN->>DB: lee metrics_minute/hour/day, source_calls, scan_events, finding_stats, alert_stats
+    AN->>AN: aplica umbral de k-anonimato en los rankings
+    AN-->>API: indicadores y series agregadas
+    API-->>WEB: respuesta sin datos personales
+    U->>API: Solicita exportar o eliminar mis datos
+    API->>DB: exportUser(userId) o deleteUser(userId)
+    DB-->>API: copia de datos (sin tokens), o confirmación de borrado
+    API-->>U: entrega el resultado
+```
+
 # III. VISTA LÓGICA
 
 ## 1. Estilo Arquitectónico
@@ -1059,7 +1100,9 @@ flowchart LR
 
 # VII. VISTA DE DATOS
 
-La persistencia usa SQLite con cinco tablas. Un usuario puede tener varias identidades (Google y GitHub); los escaneos pertenecen a un usuario o, si no inició sesión, a una sesión anónima.
+La persistencia usa SQLite, hoy con **17 tablas** (esquema versionado con `PRAGMA user_version`, 5 migraciones aplicadas). Las cinco originales —cuentas, sesiones e historial— se detallan primero; las doce que se agregaron después —telemetría agregada, privacidad y la extensión de VS Code— se resumen a continuación. El esquema completo, columna por columna, está en `docs/diccionario/DICCIONARIO_DATOS.md` (generado automáticamente desde la base real).
+
+Un usuario puede tener varias identidades (Google y GitHub); los escaneos pertenecen a un usuario o, si no inició sesión, a una sesión anónima.
 
 **Modelo entidad-relación**
 
@@ -1120,7 +1163,71 @@ erDiagram
 | `scans` | Escaneos con su resumen, el reporte completo en JSON, el dueño y la marca de privado. |
 | `cache` | Respuestas de servicios externos con fecha de expiración. |
 
-Las migraciones son versionadas con `PRAGMA user_version` y se aplican en una transacción al iniciar. El modo `WAL` mejora la lectura concurrente; la tabla `cache` se purga cada 6 horas junto con las sesiones vencidas.
+**Tablas agregadas en migraciones posteriores**
+
+```mermaid
+erDiagram
+    USERS ||--o{ CONSENTS : "otorga"
+    METRICS_MINUTE ||--o{ METRICS_HOUR : "se compacta en"
+    METRICS_HOUR ||--o{ METRICS_DAY : "se compacta en"
+    CONSENTS {
+      TEXT user_id PK
+      TEXT kind PK
+      INTEGER granted
+      TEXT policy_version
+      TEXT updated_at
+    }
+    ADMIN_AUDIT {
+      TEXT at
+      TEXT admin_user_id
+      TEXT action
+      TEXT target
+    }
+    SCAN_EVENTS {
+      TEXT id PK
+      INTEGER at
+      TEXT client
+      TEXT target_hash "seudónimo HMAC"
+      TEXT risk
+      INTEGER kev
+      INTEGER malware
+      INTEGER exploits
+    }
+    FINDING_STATS {
+      TEXT day PK
+      TEXT target_hash PK
+      TEXT package PK
+      TEXT vuln_id PK
+      INTEGER kev
+      INTEGER malware
+    }
+    ALERT_STATS {
+      TEXT day PK
+      TEXT kind PK
+      TEXT product PK
+      INTEGER count
+    }
+    EXTENSION_EVENTS {
+      TEXT day PK
+      TEXT event PK
+      INTEGER count
+    }
+```
+
+| Tabla | Propósito |
+|---|---|
+| `consents` | Consentimiento del usuario para estadísticas de uso (derechos ARCO, Ley N.º 29733). |
+| `admin_audit` | Auditoría: cada consulta del administrador a la telemetría. |
+| `metrics_minute` / `metrics_hour` / `metrics_day` | Telemetría HTTP y de proceso agregada, compactada con el tiempo (7 días → 90 días → 2 años). |
+| `source_calls` | Llamadas, errores y latencia por fuente externa (OSV, NVD, KEV, EPSS…), agregadas por minuto. |
+| `scan_events` | Un registro agregado por escaneo (duración, etapas, ecosistemas, KEV/malware/exploits), identificado por un seudónimo HMAC, nunca por el nombre del proyecto. |
+| `finding_stats` | Hallazgos agregados por día y proyecto seudónimo; alimenta los rankings con umbral de k-anonimato. |
+| `alert_stats` | Alertas de salud (deprecados, sin soporte, malware…) agregadas por día y tipo. |
+| `feature_events` | Uso de funciones por seudónimo, solo con consentimiento de estadísticas. |
+| `db_stats_daily` | Foto diaria del número de filas de cada tabla. |
+| `extension_events` | Conteos diarios y anónimos de la extensión de VS Code (sin usuario, IP ni proyecto). |
+
+Las migraciones son versionadas con `PRAGMA user_version` y se aplican en una transacción al iniciar. El modo `WAL` mejora la lectura concurrente; `cache`, `sessions` y los escaneos anónimos vencidos se purgan periódicamente (`purgeExpired()`), con los plazos de conservación de `docs/planificacion/PLAN_AMPLIACION.md` §13.2.
 
 # VIII. PATRONES DE DISEÑO APLICADOS
 
@@ -1314,6 +1421,48 @@ Se construyó la extensión `apps/vscode/` como un adaptador de entrada más de 
 
 El editor queda siempre coherente con la web, la API y la CLI porque usa el mismo núcleo. Se suman 17 pruebas unitarias y 8 E2E en un VS Code real (`@vscode/test-electron`, `xvfb-run` en CI). El agente para preguntas libres requiere un modelo de chat activo; `/scan` y `/fix` no.
 
+## ADR-13: Ecosistemas como plugins del motor (de 2 a 18)
+
+### Contexto
+
+El alcance inicial cubría solo npm y PyPI. Ampliarlo a otros lenguajes sin reescribir el motor exigía que cada ecosistema nuevo fuera un añadido, no un cambio al núcleo.
+
+### Decisión
+
+Cada ecosistema se implementa como un módulo independiente en `packages/core/src/ecosystems/` (y los *parsers* correspondientes en `parsers/langs/`) que declara cómo leer su manifiesto/lockfile y resolver versiones, registrado en `ecosystems/index.ts`. `scan.ts` sigue siendo el único orquestador: no sabe, al compilar, cuántos ecosistemas existen. Se agregaron así Maven/Gradle, NuGet, Go, Cargo, Composer, RubyGems, Pub, Hex, CRAN, Julia, Swift/CocoaPods, Hackage, Conan, Bioconductor y flujos de GitHub Actions, además de poder leer un SBOM CycloneDX/SPDX ya generado. Se descartó crear una rama de código o un servicio separado por ecosistema.
+
+### Consecuencias
+
+El `Ecosystem` del dominio pasó de 2 a 18 valores sin que la API, la web ni la CLI cambiaran su contrato. Cada ecosistema nuevo suma sus propias pruebas (`ecosistemas-faseN.test.ts`) sin tocar las de los demás. El costo es mantener un adaptador más por cada registro de paquetes nuevo (deps.dev, OSS Index, etc.) cuando un ecosistema no publica en OSV con buena cobertura.
+
+## ADR-14: Priorización con explotación real (CISA KEV, EPSS) y señales de salud
+
+### Contexto
+
+Ordenar los hallazgos solo por severidad CVSS no distingue una falla crítica nunca explotada de una media que ya se está explotando activamente; tampoco avisa de paquetes riesgosos sin un CVE publicado (maliciosos, deprecados, sin soporte).
+
+### Decisión
+
+`analysis/priority.ts` calcula 7 niveles (P0 malware, P1 en CISA KEV, P2/P3 crítica-alta con o sin explotabilidad, P4/P5 media con o sin explotabilidad, P6 baja), consumiendo los puertos opcionales `KevSource`, `EpssSource` y `ExploitSource`; si esas fuentes no responden, el nivel cae al inmediato inferior sin romper el escaneo. En paralelo, `analysis/lifecycle.ts` y `analysis/health.ts` agregan alertas de salud (malware, deprecado, versión retirada, fin de soporte vía endoflife.date, licencia de riesgo, OpenSSF Scorecard bajo) que no dependen de que exista un CVE. Se descartó mezclar estas señales directamente en el CVSS.
+
+### Consecuencias
+
+El semáforo rojo/ámbar/verde sigue siendo la vista simple, pero por debajo hay 7 niveles trazables que explican por qué una falla subió o bajó de prioridad. Cada fuente de priorización es opcional y falla de forma aislada (puerto propio), consistente con la arquitectura hexagonal (ADR-06).
+
+## ADR-15: Salidas estándar (SARIF, CycloneDX, SPDX, VEX) y GitHub Action propia
+
+### Contexto
+
+Un reporte HTML/PDF sirve para que una persona lo lea, pero no para que otra herramienta (GitHub Code Scanning, un inventario de software) lo consuma automáticamente.
+
+### Decisión
+
+`packages/core/src/report/` agrega `sarif.ts` (SARIF 2.1.0, para GitHub Code Scanning), `sbom.ts` (CycloneDX 1.6 y SPDX 2.3) y soporte de VEX para declarar el estado real de explotabilidad de cada componente. Se construyó además una **GitHub Action propia** (`action.yml`, en la raíz del repositorio) que instala el CLI, escanea el repositorio del usuario y sube el SARIF resultante a su pestaña de seguridad. Se descartó depender únicamente de que el usuario instalara y configurara `osv-scanner` para ese paso.
+
+### Consecuencias
+
+DepScan deja de ser solo un sitio que se visita: se integra al flujo de CI de cualquier repositorio de GitHub con un paso de YAML, y sus hallazgos aparecen donde el equipo ya revisa su código (Code Scanning), no en un reporte aparte que hay que ir a buscar.
+
 ## Decisiones de seguridad
 
 | Amenaza | Control |
@@ -1352,19 +1501,20 @@ El editor queda siempre coherente con la web, la API y la CLI porque usa el mism
 
 # CONCLUSIONES
 
-1. Los **11 casos de uso** de FD03 tienen su realización técnica con diagrama de secuencia propio, trazada a rutas, componentes y funciones reales del código.
-2. La **arquitectura hexagonal** aísla el motor de análisis de toda tecnología externa; gracias a ello, el mismo núcleo sirve a la API, a la CLI, al benchmark y ahora también a la **extensión de VS Code**, y se prueba completamente sin acceso a red (97 pruebas del núcleo).
-3. El **pipeline de escaneo** combina consulta en lote, concurrencia limitada y caché persistente, lo que permite analizar proyectos de más de 1000 dependencias en segundos.
-4. El diseño de la **remediación** es la principal contribución técnica: evalúa cada versión publicada contra todos los avisos del paquete, en lugar de confiar en la versión "corregida" de un aviso aislado.
-5. La **seguridad** se abordó por capas: OAuth con `state` y PKCE, sesiones opacas hasheadas, tokens cifrados, control de acceso por dueño, limitación de tasa, y ahora también análisis estático continuo del propio código (SonarCloud, Semgrep, Snyk, Hadolint).
+1. Los **12 casos de uso** de FD03 tienen su realización técnica con diagrama de secuencia propio, trazada a rutas, componentes y funciones reales del código.
+2. La **arquitectura hexagonal** aísla el motor de análisis de toda tecnología externa; gracias a ello, el mismo núcleo sirve a la API, a la CLI, al benchmark, a la **GitHub Action** propia y a la **extensión de VS Code**, y se prueba completamente sin acceso a red con una suite que creció junto con los 18 ecosistemas (fases 1 a 9 de `docs/planificacion/PLAN_AMPLIACION.md`).
+3. El **pipeline de escaneo** combina consulta en lote, concurrencia limitada y caché persistente, lo que permite analizar proyectos de más de 1000 dependencias en segundos, ahora en cualquiera de los 18 ecosistemas soportados.
+4. El diseño de la **remediación** es la principal contribución técnica: evalúa cada versión publicada contra todos los avisos del paquete, en lugar de confiar en la versión "corregida" de un aviso aislado; se complementa con una **priorización de 7 niveles** (ADR-14) que incorpora explotación real (CISA KEV, EPSS) y no solo severidad declarada.
+5. La **seguridad** se abordó por capas: OAuth con `state` y PKCE, sesiones opacas hasheadas, tokens cifrados, control de acceso por dueño, limitación de tasa, análisis estático continuo del propio código (SonarCloud, Semgrep, Snyk, Hadolint), y derechos ARCO formales sobre los datos personales (CU-12).
 6. El **despliegue** en un único contenedor con volumen persistente reduce la operación a un `git push`, con healthcheck y cierre ordenado. La principal restricción, el uso de una sola réplica por SQLite, está aislada en la clase `Database`, lo que permite migrar a PostgreSQL si el uso crece.
-7. La **extensión de VS Code** (ADR-12) demuestra que la arquitectura de puertos y adaptadores escala a un nuevo tipo de cliente sin tocar el núcleo: el mismo motor, probado 231 veces fuera del editor, ahora corrige vulnerabilidades dentro de él, con un agente de IA que nunca inventa un CVE.
+7. La **extensión de VS Code** (ADR-12) demuestra que la arquitectura de puertos y adaptadores escala a un nuevo tipo de cliente sin tocar el núcleo: el mismo motor, probado extensamente fuera del editor, ahora corrige vulnerabilidades dentro de él, con un agente de IA que nunca inventa un CVE.
+8. Las **salidas estándar** (ADR-15: SARIF, CycloneDX, SPDX, VEX) permiten que DepScan se integre al flujo de otras herramientas (GitHub Code Scanning, inventarios de software) en vez de ser solo un sitio que se visita.
 
 # RECOMENDACIONES
 
 1. Migrar la persistencia a PostgreSQL cuando se requiera más de una réplica; el cambio se limita a la clase `Database`.
 2. Sustituir la OAuth App de GitHub por una GitHub App para obtener permisos de solo lectura más finos sobre los repositorios.
-3. Incorporar nuevos ecosistemas (Maven, Go, Cargo) agregando parsers y comparadores de versiones, sin modificar el resto del núcleo.
+3. Incorporar ecosistemas aún no cubiertos (por ejemplo Zig o Nimble) agregando parsers y comparadores de versiones, sin modificar el resto del núcleo — el mismo patrón de ADR-13.
 4. Implementar el cálculo local de CVSS 4.0 cuando su adopción en OSV sea mayoritaria.
 5. Agregar análisis de alcanzabilidad para reducir los falsos positivos de dependencias que no se ejecutan.
 6. Ejecutar el contenedor con un usuario sin privilegios cuando Railway permita ajustar los permisos del volumen.

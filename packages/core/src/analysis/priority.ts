@@ -1,7 +1,7 @@
 import type { Priority, Risk, Vulnerability } from "../domain/types.js";
 
 /**
- * Modelo de prioridad (docs/PLAN_AMPLIACION.md §9, ADR-013). Orden fijo:
+ * Modelo de prioridad (docs/planificacion/PLAN_AMPLIACION.md §9, ADR-013). Orden fijo:
  *
  * | P0 | Paquete malicioso (MAL-)                                   | rojo     |
  * | P1 | En CISA KEV (explotada activamente)                        | rojo     |

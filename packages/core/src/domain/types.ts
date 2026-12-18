@@ -68,7 +68,7 @@ export interface Vulnerability {
   published?: string;
   /** Tipos de falla (CWE-79, CWE-1321…). */
   cwes?: string[];
-  /** De qué fuente salió cada dato (trazabilidad; ver docs/PLAN_AMPLIACION.md §5). */
+  /** De qué fuente salió cada dato (trazabilidad; ver docs/planificacion/PLAN_AMPLIACION.md §5). */
   provenance?: Provenance;
   /** Paquete malicioso (aviso MAL- de OpenSSF en OSV): no es una falla, es el paquete entero. */
   malicious?: boolean;
@@ -78,7 +78,7 @@ export interface Vulnerability {
   epss?: EpssScore;
   /** Exploits públicos conocidos (Metasploit primero, luego Exploit-DB). */
   exploits?: ExploitRef[];
-  /** Prioridad P0–P6 (docs/PLAN_AMPLIACION.md §9): P0 es la más urgente. */
+  /** Prioridad P0–P6 (docs/planificacion/PLAN_AMPLIACION.md §9): P0 es la más urgente. */
   priority?: Priority;
 }
 
@@ -109,7 +109,7 @@ export type Provenance = Partial<
   Record<"exists" | "cvss" | "cwe" | "fixed" | "kev" | "epss" | "exploits", string>
 >;
 
-/** Tipo de alerta de salud (docs/PLAN_AMPLIACION.md §8). */
+/** Tipo de alerta de salud (docs/planificacion/PLAN_AMPLIACION.md §8). */
 export type HealthAlertKind =
   | "malware"
   | "deprecated"
